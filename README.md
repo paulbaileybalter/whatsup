@@ -79,9 +79,9 @@ Merged in from the standalone *Production Plan Attainment* site; the "Plan Attai
 - **Email:** "Copy snapshot for email" (in the snapshot card) copies the four tiles as rich HTML + plain text, unchanged from the standalone site.
 - **Security fix:** `wrangler.jsonc` now sets `assets.run_worker_first: true` so the login check runs for static files too (before, Cloudflare could serve page files without invoking the Worker). Only the Lexend font and the favicon are public (login page).
 
-## Insert attainment snapshot (Daily page email)
+## Daily 9AM email switches
 
-The toolbar at the bottom of the Daily 9AM page has an **Insert attainment snapshot** toggle (remembered per browser) plus a week picker (default: latest week with attainment data). When on, **Copy email** fetches `/api/sheet`, builds the four Plan Attainment tiles (week total) and places them at the top of the email, HTML and plain text. If the sheet can't be read the email is still copied, without tiles, and a toast says so. The tile code lives in `public/attainment-core.js` (a copy of the logic in `attainment.html`; if the sheet layout changes, update both). The "Copy snapshot for email" button on the Attainment page is unchanged.
+The Daily 9AM top bar has **Plan attainment** and **Annual target** switches (same as Weekly Ops). **On Mondays, Plan attainment turns itself on** and uses the week that just finished; turn it off and it stays off for that day. On other days it follows the saved switch and uses the latest week with attainment data. If the sheet can't be read the email still copies, without the tiles, and a message says so. **Annual target** (on by default) includes or leaves out the fermenter gauge. The tile code is `public/attainment-core.js` (a copy of the logic in `attainment.html`; update both if the sheet layout changes).
 
 ### Weekly Ops email switches
 

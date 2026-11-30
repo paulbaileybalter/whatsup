@@ -680,6 +680,16 @@
         gmailIconBtn.disabled = false;
       }, 2200);
     });
+    const mkToggle = (isOn, flip, onTxt, offTxt, title) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn ghost'; b.style.cssText = 'padding:8px 12px;font-size:12px;'; b.title = title;
+      const paint = () => { b.textContent = isOn() ? '✓ ' + onTxt : '＋ ' + offTxt; };
+      paint();
+      b.addEventListener('click', () => { flip(); paint(); });
+      return b;
+    };
+    rightGroup.appendChild(mkToggle(attOn, toggleAtt, 'Plan attainment in email', 'Plan attainment', isMondayView() ? "Included automatically on Mondays (last week's result)" : 'Include the Plan Attainment tiles in the email'));
+    rightGroup.appendChild(mkToggle(() => attSnap.target, toggleTarget, 'Annual target in email', 'Annual target', 'Include the annual production target gauge in the email'));
     rightGroup.appendChild(gmailIconBtn);
     const ltiPill = el('div', 'lti-pill');
     ltiPill.innerHTML = `<span style="font-size:18px">🏆</span><span class="num">${current.ltiDays !== null ? current.ltiDays : '—'}</span><span class="lbl">DAYS<br>LTI FREE</span>`;
@@ -843,8 +853,21 @@
     frame.appendChild(el('div', 'synced-note', `Last synced ${fmtSyncTime(current.syncedAt)} from tab "${escapeHtml(current.tabName)}" — this page mirrors the Google Sheet and isn't editable here.<br><span style="opacity:.6;">Build: label-search-v1 (2026-07-22)</span>`));
   }
 
-  const attSnap = { on: false, weekId: '', weeks: null, snap: null };
-  try { attSnap.on = localStorage.getItem('att_snap_on') === '1'; attSnap.weekId = localStorage.getItem('att_snap_week') || ''; } catch (e) {}
+  // Email options. Plan attainment: switches on by itself on Mondays (last week's result) unless turned off for that day;
+  // on other days it follows the saved switch. Annual target gauge: on unless switched off.
+  const attSnap = { on: false, snap: null, target: true };
+  try { attSnap.on = localStorage.getItem('att_snap_on') === '1'; attSnap.target = localStorage.getItem('daily_email_target') !== '0'; } catch (e) {}
+  const isMondayView = () => activeDate.getDay() === 1;
+  const attKey = () => 'att_snap_off_' + dateKey(activeDate);
+  function attOn() {
+    if (isMondayView()) { try { return localStorage.getItem(attKey()) !== '1'; } catch (e) { return true; } }
+    return attSnap.on;
+  }
+  function toggleAtt() {
+    if (isMondayView()) { const nowOn = attOn(); try { nowOn ? localStorage.setItem(attKey(), '1') : localStorage.removeItem(attKey()); } catch (e) {} }
+    else { attSnap.on = !attSnap.on; try { localStorage.setItem('att_snap_on', attSnap.on ? '1' : '0'); } catch (e) {} }
+  }
+  function toggleTarget() { attSnap.target = !attSnap.target; try { localStorage.setItem('daily_email_target', attSnap.target ? '1' : '0'); } catch (e) {} }
 
   function appendToolbar(frame, includeSyncButton) {
     const toolbar = el('div', 'toolbar');
@@ -854,33 +877,6 @@
       syncBtn.addEventListener('click', () => syncFromSheet(false));
       toolbar.appendChild(syncBtn);
     }
-    const attBtn = el('button', 'btn ghost', attSnap.on ? '✓ Attainment snapshot in email' : '＋ Insert attainment snapshot');
-    attBtn.id = 'attSnapBtn';
-    attBtn.title = 'Include the Plan Attainment tiles at the top of the copied email';
-    const attSel = el('select', '');
-    attSel.id = 'attSnapWeek';
-    attSel.style.cssText = 'padding:8px 10px;border:1px solid #E7E5DE;border-radius:10px;font:inherit;font-size:12px;display:' + (attSnap.on ? 'inline-block' : 'none') + ';';
-    const fillSel = () => {
-      attSel.innerHTML = '';
-      const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Latest week'; attSel.appendChild(o0);
-      (attSnap.weeks || []).forEach(w => { const o = document.createElement('option'); o.value = w.id; o.textContent = window.BalterAttainment.weekLabel(w) + (w.hasActual ? '' : ' (plan only)'); attSel.appendChild(o); });
-      attSel.value = attSnap.weekId;
-    };
-    const loadWeeks = async () => {
-      try { attSnap.weeks = await window.BalterAttainment.fetchWeeks(false); fillSel(); }
-      catch (e) { showToast('Attainment sheet unavailable — ' + (e.message || '')); }
-    };
-    fillSel();
-    if (attSnap.on) loadWeeks();
-    attBtn.addEventListener('click', () => {
-      attSnap.on = !attSnap.on;
-      try { localStorage.setItem('att_snap_on', attSnap.on ? '1' : '0'); } catch (e) {}
-      attBtn.textContent = attSnap.on ? '✓ Attainment snapshot in email' : '＋ Insert attainment snapshot';
-      attSel.style.display = attSnap.on ? 'inline-block' : 'none';
-      if (attSnap.on && !attSnap.weeks) loadWeeks();
-    });
-    attSel.addEventListener('change', () => { attSnap.weekId = attSel.value; try { localStorage.setItem('att_snap_week', attSnap.weekId); } catch (e) {} });
-    toolbar.appendChild(attBtn); toolbar.appendChild(attSel);
     const statusEl = el('span', 'status', ''); statusEl.id = 'statusEl';
     toolbar.appendChild(statusEl);
     frame.appendChild(toolbar);
@@ -1279,7 +1275,7 @@
     const execInner = dSummary && dSummary.text ? emailCardInner('EXECUTIVE SUMMARY', '&#127919;',
       `<tr><td style="padding:2px 14px 10px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:#EDFAF6;border:1px solid #B5EBDC;border-radius:8px;padding:9px 12px;font-family:'Lexend','Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.5;color:#14161a;">${escHtml(dSummary.text)}</td></tr></table></td></tr>`, '#47D7AC') : '';
     const pctNow = prod.litres / prod.target * 100, pctText = pctNow >= 100 ? '100' : pctNow.toFixed(1);
-    const gaugeInner = (prod.litres > 0) ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E7E5DE;border-top:4px solid #99D6EA;border-radius:8px;"><tr>
+    const gaugeInner = (attSnap.target && prod.litres > 0) ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E7E5DE;border-top:4px solid #99D6EA;border-radius:8px;"><tr>
         ${gaugePng ? `<td width="110" align="center" valign="middle" style="padding:8px 4px 8px 12px;"><img src="${gaugePng}" width="90" height="124" alt="Fermenter showing ${pctText}% of the annual production target" style="display:block;width:90px;height:124px;border:0;"></td>` : ''}
         <td valign="middle" style="padding:8px 14px;">
           <div style="font-family:'Lexend','Segoe UI',Arial,sans-serif;font-weight:700;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#55585F;">Annual production target</div>
@@ -1302,7 +1298,7 @@
           </tr></table></td></tr>` : '');
     const keyBlock = ntkItems ? emailCard('KEY POINTS', '&#128204;',
       `<tr><td style="padding:2px 14px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${ntkItems}</table></td></tr>`) : '';
-    const attBlock = (attSnap.on && attSnap.snap) ? `<tr><td style="height:14px;"></td></tr><tr><td>${attSnap.snap.html}</td></tr>` : '';
+    const attBlock = (attOn() && attSnap.snap) ? `<tr><td style="height:14px;"></td></tr><tr><td>${attSnap.snap.html}</td></tr>` : '';
     const ntkBlock = attBlock + execBlock + keyBlock;
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E7E5DE;border-radius:14px;max-width:900px;width:100%;border-collapse:separate;">
       <tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr><td width="25%" height="5" bgcolor="#47D7AC" style="height:5px;line-height:5px;font-size:0;border-radius:14px 0 0 0;">&nbsp;</td><td width="25%" height="5" bgcolor="#FDAA63" style="height:5px;line-height:5px;font-size:0;">&nbsp;</td><td width="25%" height="5" bgcolor="#7566A0" style="height:5px;line-height:5px;font-size:0;">&nbsp;</td><td width="25%" height="5" bgcolor="#99D6EA" style="height:5px;line-height:5px;font-size:0;border-radius:0 14px 0 0;">&nbsp;</td></tr></table></td></tr>
@@ -1346,7 +1342,7 @@
 
   function buildEmailPlainText() {
     const lines = [current.tabName, ''];
-    if (attSnap.on && attSnap.snap) { lines.push(attSnap.snap.text); lines.push(''); }
+    if (attOn() && attSnap.snap) { lines.push(attSnap.snap.text); lines.push(''); }
     if (dSummary && dSummary.text) { lines.push('EXECUTIVE SUMMARY'); lines.push('  ' + dSummary.text); lines.push(''); }
     if (current.needToKnow && current.needToKnow.length) {
       lines.push('KEY POINTS');
@@ -1404,13 +1400,18 @@
     if (!current) { showToast('Nothing synced yet'); return false; }
     for (let i = 0; i < 20 && (wxCache[dateKey(activeDate)] || {}).status === 'loading'; i++) await new Promise(r => setTimeout(r, 150));
     refreshProd();
-    gaugePng = prod.litres > 0 ? await fermenterPng() : null;
+    gaugePng = attSnap.target && prod.litres > 0 ? await fermenterPng() : null;
     attSnap.snap = null;
-    if (attSnap.on) {
+    if (attOn()) {
       try {
         const B = window.BalterAttainment;
         const weeks = await B.fetchWeeks(false);
-        const w = weeks.find(x => x.id === attSnap.weekId) || B.defaultWeek(weeks);
+        let w = null;
+        if (isMondayView()) { // Monday: report on the week that just finished
+          const prev = new Date(activeDate.getFullYear(), activeDate.getMonth(), activeDate.getDate() - 7).getTime();
+          w = weeks.find(x => x.mondayDate && Math.abs(x.mondayDate.getTime() - prev) < 36 * 3600000);
+        }
+        w = w || B.defaultWeek(weeks);
         if (!w) throw new Error('No attainment weeks found');
         attSnap.snap = B.snapshot(w, true);
         showToast('Attainment snapshot included — ' + B.weekLabel(w));
