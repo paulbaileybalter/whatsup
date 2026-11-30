@@ -17,7 +17,7 @@
 <div class="bubbles" id="bubbles" aria-hidden="true"></div>
 <div id="app"></div>
 <script src="/bubbles.js?v=20261116a"></script>
-<script src="/attainment-core.js?v=20261130a"></script>
+<script src="/attainment-core.js?v=20261130b"></script>
 <style>
   #app, #app * { box-sizing: border-box; }
   #app {
@@ -1033,8 +1033,7 @@ function parseLbb(XLSX, data) {
     if (emailOpts.att) {
       try {
         const B = window.BalterAttainment, weeks = await B.fetchWeeks(false);
-        const t = endDate.getTime();
-        const w = weeks.find(x => x.hasActual && x.mondayDate && t >= x.mondayDate.getTime() && t < x.mondayDate.getTime() + 8 * 86400000) || B.defaultWeek(weeks);
+        const w = B.priorWeek(weeks, endDate) || B.defaultWeek(weeks); // the week prior, not the current one
         if (!w) throw new Error('No attainment weeks found');
         emailOpts.snap = B.snapshot(w, true);
         showToast('Attainment snapshot included — ' + B.weekLabel(w));

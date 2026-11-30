@@ -338,5 +338,11 @@ function snapshot(week, fluid){
   if (fluid) html = html.replace(/width:210px;/g, 'width:25%;').replace('<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;', '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;');
   return { html, text: buildTilesText(tiles, scope), scope };
 }
-window.BalterAttainment = { fetchWeeks, defaultWeek, weekLabel, snapshot };
+// The week before the one containing `date` (Mon-Sun weeks), or null if the workbook has no tab for it
+function priorWeek(weeks, date){
+  const back = ((date.getDay() + 6) % 7) + 7;
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate() - back).getTime();
+  return weeks.find(x => x.mondayDate && Math.abs(x.mondayDate.getTime() - target) < 36 * 3600000) || null;
+}
+window.BalterAttainment = { fetchWeeks, defaultWeek, weekLabel, snapshot, priorWeek };
 })();

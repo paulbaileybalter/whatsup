@@ -81,7 +81,7 @@ Merged in from the standalone *Production Plan Attainment* site; the "Plan Attai
 
 ## Daily 9AM email switches
 
-The Daily 9AM top bar has **Plan attainment** and **Annual target** switches (same as Weekly Ops). **On Mondays, Plan attainment turns itself on** and uses the week that just finished; turn it off and it stays off for that day. On other days it follows the saved switch and uses the latest week with attainment data. If the sheet can't be read the email still copies, without the tiles, and a message says so. **Annual target** (on by default) includes or leaves out the fermenter gauge. The tile code is `public/attainment-core.js` (a copy of the logic in `attainment.html`; update both if the sheet layout changes).
+The Daily 9AM top bar has **Plan attainment** and **Annual target** switches (same as Weekly Ops). **On Mondays, Plan attainment turns itself on**; turn it off and it stays off for that day. On other days it follows the saved switch. It always reports the week prior to the current one (falling back to the latest week with data if that week isn't in the workbook). If the sheet can't be read the email still copies, without the tiles, and a message says so. **Annual target** (on by default) includes or leaves out the fermenter gauge. The tile code is `public/attainment-core.js` (a copy of the logic in `attainment.html`; update both if the sheet layout changes).
 
 ### Weekly Ops email switches
 

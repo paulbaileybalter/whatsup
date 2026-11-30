@@ -17,7 +17,7 @@
 <div class="bubbles" id="bubbles" aria-hidden="true"></div>
 <div id="app"></div>
 <script src="/bubbles.js?v=20261116a"></script>
-<script src="/attainment-core.js?v=20261130a"></script>
+<script src="/attainment-core.js?v=20261130b"></script>
 <style>
   #app, #app * { box-sizing: border-box; }
   #app {
@@ -1406,12 +1406,7 @@
       try {
         const B = window.BalterAttainment;
         const weeks = await B.fetchWeeks(false);
-        let w = null;
-        if (isMondayView()) { // Monday: report on the week that just finished
-          const prev = new Date(activeDate.getFullYear(), activeDate.getMonth(), activeDate.getDate() - 7).getTime();
-          w = weeks.find(x => x.mondayDate && Math.abs(x.mondayDate.getTime() - prev) < 36 * 3600000);
-        }
-        w = w || B.defaultWeek(weeks);
+        const w = B.priorWeek(weeks, activeDate) || B.defaultWeek(weeks); // always the week prior
         if (!w) throw new Error('No attainment weeks found');
         attSnap.snap = B.snapshot(w, true);
         showToast('Attainment snapshot included — ' + B.weekLabel(w));
