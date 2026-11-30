@@ -975,6 +975,7 @@ function parseLbb(XLSX, data) {
     return g || emailProjection(false);
   }
   function emailProjection(stack) {
+    if (!emailOpts.target) return ''; // target off => projection tile off too
     const p = lbbProjection();
     if (!p || p.error) return '';
     const how = projHow(p);
@@ -1214,7 +1215,7 @@ function parseLbb(XLSX, data) {
       return b;
     };
     const attToggle = mkToggle('att', 'Plan attainment in email', 'Plan attainment', 'Include the Plan Attainment tiles in the weekly email');
-    const tgtToggle = mkToggle('target', 'Annual target in email', 'Annual target', 'Include the annual production target gauge in the weekly email');
+    const tgtToggle = mkToggle('target', 'Annual target in email', 'Annual target', 'Include the annual production target gauge and end-of-year projection in the weekly email');
     right.appendChild(emailBtn);
     const logout = document.createElement('a');
     logout.href = '/logout'; logout.className = 'btn ghost'; logout.style.cssText = 'padding:8px 14px;font-size:12px;text-decoration:none;'; logout.textContent = 'Log out';
