@@ -850,7 +850,7 @@
     const nav = el('div', 'topbar-nav');
     topbar.appendChild(nav);
     const today = (function(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());})();
-    [['Daily 9AM', '/', 'daily'], ['Weekly Ops', '/weekly.html?date=' + today, 'weekly'], ['Newsletter', '/newsletter.html', 'newsletter'], ['Monthly KPI', '/kpi.html', 'kpi']].forEach(([t, h, k]) => {
+    [['Daily 9AM', '/', 'daily'], ['Weekly Ops', '/weekly.html?date=' + today, 'weekly'], ['Newsletter', '/newsletter.html', 'newsletter'], ['Monthly KPI', '/kpi.html', 'kpi'], ['Plan Attainment', '/attainment.html', 'att']].forEach(([t, h, k]) => {
       const a = document.createElement('a'); a.href = h; a.className = 'btn ghost weekly-btn' + (k === 'kpi' ? ' current' : ''); a.textContent = t; nav.appendChild(a);
     });
     const pill = el('div', 'date-pill');

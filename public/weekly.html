@@ -17,6 +17,7 @@
 <div class="bubbles" id="bubbles" aria-hidden="true"></div>
 <div id="app"></div>
 <script src="/bubbles.js?v=20261116a"></script>
+<script src="/attainment-core.js?v=20261130a"></script>
 <style>
   #app, #app * { box-sizing: border-box; }
   #app {
@@ -742,6 +743,10 @@
         </table>
       </td></tr>`;
   }
+  // email options (remembered per browser): Plan Attainment tiles + annual production target
+  const emailOpts = { att: false, target: true, snap: null };
+  try { emailOpts.att = localStorage.getItem('wk_email_att') === '1'; emailOpts.target = localStorage.getItem('wk_email_target') !== '0'; } catch (e) {}
+  function saveEmailOpts() { try { localStorage.setItem('wk_email_att', emailOpts.att ? '1' : '0'); localStorage.setItem('wk_email_target', emailOpts.target ? '1' : '0'); } catch (e) {} }
   function buildEmailHtml(gaugePng) {
     const covered = weekData.days.filter(d => d.tabName).map(d => d.label).join(', ') || 'none';
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E7E5DE;border-radius:14px;max-width:900px;width:100%;border-collapse:separate;">
@@ -760,7 +765,8 @@
             </tr></table>
           </td></tr>
           <tr><td style="padding-top:6px;font-family:'Lexend','Segoe UI',Arial,sans-serif;font-size:10.5px;color:#9a9da3;">Executive Summary points from the daily 9AM meeting &middot; days with a tab: ${escHtml(covered)}</td></tr>
-          ${emailTopRow(gaugePng)}
+          ${emailOpts.att && emailOpts.snap ? `<tr><td style="height:14px;"></td></tr><tr><td>${emailOpts.snap.html}</td></tr>` : ''}
+          ${emailTopRow(emailOpts.target ? gaugePng : null)}
           ${weekData.sections.filter(sc => visibleItems(sc).length).map(emailSection).join('')}
         </table>
       </td></tr>
@@ -768,7 +774,8 @@
   }
   function buildEmailPlainText() {
     const lines = [`WEEKLY OPS — ${rangeText()}`, ''];
-    if (prod.litres > 0) { lines.push(`ANNUAL PRODUCTION TARGET: ${(Math.min(100, prod.litres / prod.target * 100)).toFixed(1)}% — ${fmtL(prod.litres)} of ${fmtL(prod.target)} L packaged (remaining ${fmtL(Math.max(0, prod.target - prod.litres))} L)`); lines.push(''); }
+    if (emailOpts.att && emailOpts.snap) { lines.push(emailOpts.snap.text); lines.push(''); }
+    if (emailOpts.target && prod.litres > 0) { lines.push(`ANNUAL PRODUCTION TARGET: ${(Math.min(100, prod.litres / prod.target * 100)).toFixed(1)}% — ${fmtL(prod.litres)} of ${fmtL(prod.target)} L packaged (remaining ${fmtL(Math.max(0, prod.target - prod.litres))} L)`); lines.push(''); }
     weekData.sections.filter(sc => visibleItems(sc).length).forEach(sec => {
       lines.push(sec.title.toUpperCase());
       if (summaryText(sec.title)) lines.push(`  Week summary: ${summaryText(sec.title)}`);
@@ -959,7 +966,7 @@ function parseLbb(XLSX, data) {
   const CARD_BORDER = 'border:1px solid #E7E5DE;border-top:4px solid #99D6EA;border-radius:8px;';
   function emailTopRow(png) {
     const unwrap = s => s.replace(/^\s*<tr><td style="height:1\d?px;"><\/td><\/tr>\s*<tr><td>/, '').replace(/<\/td><\/tr>\s*$/, '');
-    const g = emailGauge(png), pr = emailProjection(true);
+    const g = emailOpts.target ? emailGauge(png) : '', pr = emailProjection(true);
     if (g && pr) return `
       <tr><td style="height:16px;"></td></tr>
       <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
@@ -1020,7 +1027,19 @@ function parseLbb(XLSX, data) {
   async function exportEmail() {
     if (!weekData || !weekData.sections.some(sc => visibleItems(sc).length)) { showToast('Nothing to export yet'); return false; }
     refreshProd(); // the total is updated on the Daily 9AM page, so re-read it
-    const png = prod.litres > 0 ? await fermenterPng() : null;
+    const png = emailOpts.target && prod.litres > 0 ? await fermenterPng() : null;
+    emailOpts.snap = null;
+    if (emailOpts.att) {
+      try {
+        const B = window.BalterAttainment, weeks = await B.fetchWeeks(false);
+        const t = endDate.getTime();
+        const w = weeks.find(x => x.hasActual && x.mondayDate && t >= x.mondayDate.getTime() && t < x.mondayDate.getTime() + 8 * 86400000) || B.defaultWeek(weeks);
+        if (!w) throw new Error('No attainment weeks found');
+        emailOpts.snap = B.snapshot(w, true);
+        showToast('Attainment snapshot included — ' + B.weekLabel(w));
+        await new Promise(r => setTimeout(r, 400));
+      } catch (e) { console.error(e); showToast('Attainment snapshot skipped — ' + (e.message || 'sheet unavailable')); }
+    }
     const html = buildEmailHtml(png), text = buildEmailPlainText();
     try {
       if (navigator.clipboard && window.ClipboardItem) {
@@ -1165,7 +1184,7 @@ function parseLbb(XLSX, data) {
 
     const nav = el('div', 'topbar-nav');
     topbar.appendChild(nav);
-    [['Daily 9AM', '/', 'daily'], ['Weekly Ops', '/weekly.html?date=' + toYmd(endDate), 'weekly'], ['Newsletter', '/newsletter.html', 'newsletter'], ['Monthly KPI', '/kpi.html', 'kpi']].forEach(([t, h, k]) => {
+    [['Daily 9AM', '/', 'daily'], ['Weekly Ops', '/weekly.html?date=' + toYmd(endDate), 'weekly'], ['Newsletter', '/newsletter.html', 'newsletter'], ['Monthly KPI', '/kpi.html', 'kpi'], ['Plan Attainment', '/attainment.html', 'att']].forEach(([t, h, k]) => {
       const a = document.createElement('a'); a.href = h; a.className = 'btn ghost weekly-btn' + (k === 'weekly' ? ' current' : ''); a.textContent = t; nav.appendChild(a);
     });
 
@@ -1186,10 +1205,22 @@ function parseLbb(XLSX, data) {
       const ok = await exportEmail();
       if (ok) { emailBtn.textContent = 'Copied to clipboard!'; setTimeout(() => { emailBtn.textContent = 'Build weekly email'; }, 2500); }
     });
+    const mkToggle = (key, onTxt, offTxt, title) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn ghost'; b.style.cssText = 'padding:8px 12px;font-size:12px;'; b.title = title;
+      const paint = () => { b.textContent = emailOpts[key] ? '✓ ' + onTxt : '＋ ' + offTxt; };
+      paint();
+      b.addEventListener('click', () => { emailOpts[key] = !emailOpts[key]; saveEmailOpts(); paint(); });
+      return b;
+    };
+    const attToggle = mkToggle('att', 'Plan attainment in email', 'Plan attainment', 'Include the Plan Attainment tiles in the weekly email');
+    const tgtToggle = mkToggle('target', 'Annual target in email', 'Annual target', 'Include the annual production target gauge in the weekly email');
     right.appendChild(emailBtn);
     const logout = document.createElement('a');
     logout.href = '/logout'; logout.className = 'btn ghost'; logout.style.cssText = 'padding:8px 14px;font-size:12px;text-decoration:none;'; logout.textContent = 'Log out';
     right.appendChild(logout);
+    nav.appendChild(attToggle);
+    nav.appendChild(tgtToggle);
     nav.appendChild(emailBtn);
     nav.appendChild(logout);
     frame.appendChild(topbar);

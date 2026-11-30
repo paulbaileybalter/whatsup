@@ -6,6 +6,13 @@
   "ai": { "binding": "AI" },
   "assets": {
     "directory": "./public",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Run the Worker for every request (including static files) so the session check always happens first.
+    "run_worker_first": true
+  },
+  "vars": {
+    // Google Sheet read by the Plan Attainment tab (the Weekly Production Plan Attainment workbook).
+    // Optional secret GOOGLE_SERVICE_ACCOUNT_JSON: only needed if that sheet is made private.
+    "SHEET_ID": "1nEK-2VbBsQW99XDpZ3MTuPOiy_0x_K9qdqyGFMMFRIo"
   }
 }

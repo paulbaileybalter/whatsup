@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balter Brewing — Plan Attainment</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/assets/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="shortcut icon" href="/assets/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#47D7AC">
+<link rel="preload" href="/fonts/lexend-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<div class="bubbles" id="bubbles" aria-hidden="true"></div>
+<div id="app"></div>
+<script src="/bubbles.js?v=20261116a"></script>
+
+<style>
+  #app, #app * { box-sizing: border-box; }
+  #app {
+    --mint: #47D7AC; --mint-ink: #0d6a4d; --apricot: #FDAA63; --purple: #7566A0;
+    --sky: #99D6EA; --gold: #FFD637; --pale: #F1EB9C; --indigo: #8C93D8;
+    --leaf: #8BC48A; --coral: #F2937D; --violet: #B295D1; --slate: #6C7A89;
+    --red: #e56659; --red-10: #fdeceb;
+
+    --safety: var(--mint); --qc: var(--purple); --brew: var(--sky); --packaging: var(--apricot);
+    --maintenance: var(--gold); --logistics: var(--indigo); --engineering: var(--leaf);
+    --customer: var(--coral); --planning: var(--violet); --people: var(--slate); --wins: var(--pale);
+
+    --ink: #14161a; --ink-soft: #55585F; --muted: #9a9da3; --paper: #FBFBF9; --canvas: #ffffff;
+    --line: rgba(0,0,0,.10); --line-soft: rgba(0,0,0,.06);
+    --radius-sm: 8px; --radius-md: 12px; --radius-lg: 18px;
+    --shadow-card: 0 1px 2px rgba(20,22,26,.04), 0 8px 24px -12px rgba(20,22,26,.10);
+    --shadow-pop: 0 12px 32px -8px rgba(20,22,26,.22);
+    --font-display: 'Space Grotesk', ui-sans-serif, sans-serif;
+    --font-body: 'Inter', ui-sans-serif, sans-serif;
+    --font-data: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    font-family: var(--font-body);
+    color: var(--ink); background: var(--canvas); padding: 18px; max-width: 1400px; margin: 0 auto;
+    -webkit-font-smoothing: antialiased;
+  }
+  .frame { background: transparent; padding: 0; }
+  .topbar {
+    display: grid; grid-template-columns: auto auto auto auto; justify-content: space-between; align-items: center; gap: 16px;
+    margin-bottom: 18px; background: var(--canvas); border: 1px solid var(--line-soft);
+    border-radius: var(--radius-lg); padding: 12px 20px; box-shadow: var(--shadow-card);
+  }
+  .date-pill { justify-self: center; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; font-family: var(--font-display); }
+  .date-pill .ico { width: 34px; height: 34px; border-radius: 10px; background: #fff; color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 15px; border: 1.5px solid var(--line); cursor: pointer; font-family: inherit; padding: 0; flex: 0 0 auto; transform: rotate(-3deg); }
+  .date-pill .ico:hover { background: #F7F7F7; }
+  .refresh-icon-btn { border: 1.5px solid var(--line); background: #fff; padding: 0; cursor: pointer; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .refresh-icon-btn img { width: 20px; height: 20px; display: block; }
+  .refresh-icon-btn:disabled { opacity: .5; cursor: default; }
+  .refresh-icon-btn:hover:not(:disabled) { background: #F7F7F7; }
+  .brand { display: flex; align-items: center; gap: 10px; justify-self: start; }
+  .brand__mark { width: 34px; height: 34px; flex-shrink: 0; }
+  .brand__logo { width: 34px; height: 34px; }
+  .brand__text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand__title { font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--ink); white-space: nowrap; }
+  .brand__sub { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); font-family: var(--font-body); margin-top: 2px; }
+  .lti-pill { justify-self: end; display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 18px; background: var(--paper); }
+  .weekly-btn { justify-self: center; text-decoration: none; white-space: nowrap; padding: 9px 16px; font-size: 12.5px; }
+  .topbar-nav { flex: 1; display: flex; align-items: center; justify-content: space-evenly; gap: 10px; flex-wrap: wrap; }
+  .btn.weekly-btn.current { background: var(--ink); color: #fff; border-color: var(--ink); pointer-events: none; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; justify-self: end; }
+  .gmail-icon-btn { width: 34px; height: 34px; border-radius: 10px; background: transparent; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex: 0 0 auto; transition: background .12s ease, border-color .12s ease; }
+  .gmail-icon-btn:hover { background: rgba(0,0,0,.04); border-color: var(--ink); }
+  .lti-pill .num { font-size: 20px; font-weight: 700; color: var(--ink); font-family: var(--font-data); }
+  .lti-pill .lbl { font-size: 11px; font-weight: 700; color: var(--ink-soft); letter-spacing: .04em; text-transform: uppercase; }
+
+  .section-label { font-weight: 700; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin: 22px 2px 10px; text-transform: uppercase; font-family: var(--font-body); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .card {
+    border-radius: var(--radius-lg); overflow: hidden; background: var(--canvas);
+    border: 1px solid var(--line-soft); box-shadow: var(--shadow-card);
+    border-left: 4px solid var(--card-accent, var(--mint));
+    display: flex; flex-direction: column;
+  }
+  .card-head { color: var(--ink); font-weight: 700; font-size: 12.5px; padding: 12px 14px 10px; display: flex; align-items: center; gap: 9px; font-family: var(--font-display); }
+  .card-head .tabicon { flex-shrink: 0; width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 13px; transform: rotate(-3deg); background: var(--card-accent, var(--mint)); }
+  .card-head .owner { font-weight: 600; opacity: .8; font-size: 10.5px; margin-left: auto; white-space: nowrap; font-family: var(--font-body); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-soft); }
+  .kpi-rows { padding: 2px 14px 12px; }
+  .kpi-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; }
+  .kpi-row:last-child { border-bottom: none; }
+  .kpi-row .lbl { color: var(--ink-soft); }
+  .kpi-row .val { font-weight: 700; color: var(--ink); font-family: var(--font-data); }
+
+  .owner-grid { display: grid; gap: 12px; margin-bottom: 4px; }
+  .owner-grid.g3 { grid-template-columns: repeat(3, 1fr); }
+  .owner-grid.g4 { grid-template-columns: repeat(4, 1fr); }
+  .bullets { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+  .bullet { display: flex; gap: 8px; align-items: flex-start; }
+  .bullet .rag { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex: 0 0 auto; background: var(--line); }
+  .bullet .rag.green { background: var(--mint-ink); }
+  .bullet .rag.amber { background: #b8860b; }
+  .bullet .rag.red { background: var(--red); }
+  .bullet .btext { font-size: 12.5px; line-height: 1.4; }
+  .bullet .blabel { font-weight: 700; color: var(--ink); }
+  .bullet .bval { color: var(--ink-soft); }
+  .bullet .bval.empty { color: var(--muted); font-style: italic; }
+
+  .wins-card { border-radius: var(--radius-lg); overflow: hidden; background: var(--canvas); border: 1px solid var(--line-soft); border-left: 4px solid var(--pale); box-shadow: var(--shadow-card); margin-top: 4px; }
+  .ntk-card { border-radius: var(--radius-lg); overflow: hidden; background: var(--canvas); border: 1px solid var(--line-soft); border-left: 4px solid var(--slate); box-shadow: var(--shadow-card); margin-top: 4px; }
+  .ntk-card .card-head .tabicon { background: var(--slate); }
+  .ntk-body { padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .ntk-line { font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+  .ntk-section { display: inline-block; background: var(--slate); color: #fff; font-size: 10px; font-weight: 700; border-radius: 5px; padding: 1px 6px; margin-right: 6px; vertical-align: middle; font-family: var(--font-body); }
+  .ntk-label { font-weight: 700; color: var(--ink); }
+  .ntk-value { color: var(--ink-soft); }
+  .wins-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; padding: 4px 16px 16px; }
+  .win-line { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-size: 12.5px; }
+  .win-line .star { color: #b8860b; font-size: 13px; margin-top: 1px; }
+
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line-soft); flex-wrap: wrap; }
+  .btn {
+    appearance: none; border: none; cursor: pointer; border-radius: 999px; padding: 10px 18px;
+    font-family: var(--font-body); font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px;
+    transition: transform .12s ease, background .12s ease, border-color .12s ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn.primary:hover { background: #26282d; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.ghost:hover { background: rgba(0,0,0,.04); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .status { font-size: 12px; color: var(--ink-soft); margin-left: auto; font-weight: 600; }
+  .synced-note { font-size: 11px; color: var(--muted); margin-top: 8px; text-align: center; }
+
+  .banner { border-radius: var(--radius-md); padding: 12px 16px; font-size: 13px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; border: 1px solid; }
+  .banner.warn { background: #fffaea; color: #8a6a00; border-color: rgba(255,214,55,.55); }
+  .banner.error { background: var(--red-10); color: #a8362a; border-color: rgba(229,102,89,.35); }
+  .banner button { margin-left: auto; }
+
+  .wk-btn { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 11.5px; font-weight: 600; padding: 4px 10px; cursor: pointer; color: var(--ink); }
+  .wk-btn:hover:not(:disabled) { background: rgba(0,0,0,.04); }
+  .wk-btn:disabled { opacity: .5; cursor: default; }
+  .wk-link { border: none; background: none; padding: 0; margin: 6px 0 0; display: block; font-family: var(--font-body); font-size: 11.5px; font-weight: 600; color: var(--mint-ink); cursor: pointer; text-decoration: underline; }
+  .wk-summary .wk-link { margin-top: 8px; }
+  .wk-body > .wk-link { margin-top: 10px; }
+  .wk-summary .wk-link { display: inline-block; }
+  .ai-tag.edited { background: var(--apricot); }
+  .wk-stale { margin-top: 6px; font-size: 11.5px; color: #9a5b12; }
+  .wk-edit { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; font-family: var(--font-body); font-size: 13px; line-height: 1.5; resize: vertical; background: #fff; }
+  .wk-edit:focus { outline: none; border-color: var(--mint); }
+  .wk-edit-row { display: flex; gap: 8px; margin-top: 8px; }
+  .wk-point { grid-template-columns: 74px 1fr 22px !important; }
+  .wk-x { border: none; background: none; color: var(--muted); font-size: 12px; cursor: pointer; width: 22px; height: 22px; border-radius: 6px; padding: 0; opacity: .5; }
+  .wk-point:hover .wk-x { opacity: 1; }
+  .wk-x:hover { background: #fdeceb; color: #c4473b; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--ink-soft); }
+  .empty-state .big { font-size: 40px; margin-bottom: 10px; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(15,16,18,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .modal { background: var(--canvas); border-radius: var(--radius-lg); max-width: 640px; width: 100%; max-height: 84vh; overflow-y: auto; padding: 22px 26px; box-shadow: var(--shadow-pop); }
+  .modal h2 { margin: 0 0 4px; font-size: 19px; font-family: var(--font-display); }
+  .modal .sub { color: var(--ink-soft); font-size: 13px; margin-bottom: 14px; line-height: 1.5; }
+  .close-x { float: right; border: none; background: transparent; color: var(--ink-soft); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 20px; line-height: 1; }
+  .close-x:hover { background: rgba(0,0,0,.05); }
+
+  #toastMsg {
+    font-family: var(--font-body); position: fixed; left: 50%; bottom: 26px;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 600; box-shadow: var(--shadow-pop);
+    opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+    z-index: 100; display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  #toastMsg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toastMsg::before { content: "✓"; color: var(--mint); font-weight: 800; }
+
+  @media (max-width: 1000px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .owner-grid.g3, .owner-grid.g4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  .btn, .lti-pill { white-space: nowrap; }
+  @media (max-width: 1180px) { .topbar { flex-wrap: wrap; } .topbar-nav { flex-basis: 100%; } }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .owner-grid.g3, .owner-grid.g4 { grid-template-columns: 1fr; }
+    .wins-cols { grid-template-columns: 1fr; }
+    .topbar { grid-template-columns: 1fr; text-align: center; }
+    .topbar { flex-direction: column; }
+    .topbar-right { justify-self: center; flex-wrap: wrap; justify-content: center; }
+    .brand { justify-self: center; }
+    .date-pill { justify-self: center; }
+  }
+  .date-input { border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 8px; font-family: var(--font-body); font-size: 13px; background: #fff; color: var(--ink); }
+  .day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 14px; }
+  .day-chip { background: var(--paper); border: 1px solid var(--line-soft); border-radius: var(--radius-md); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+  .day-chip b { font-family: var(--font-display); font-size: 12.5px; }
+  .day-chip span { color: var(--ink-soft); font-family: var(--font-data); font-size: 11px; }
+  .day-chip.missing { opacity: .55; border-style: dashed; }
+  .ai-status { font-size: 12.5px; color: var(--ink-soft); margin: 0 2px 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .spinner { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--mint); border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .weekly-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; align-items: start; }
+  .wk-card { background: var(--canvas); border: 1px solid var(--line-soft); border-left: 4px solid var(--accent); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+  .wk-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 8px; }
+  .wk-ico { width: 26px; height: 26px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 13px; transform: rotate(-3deg); }
+  .wk-title { font-family: var(--font-display); font-weight: 700; font-size: 15px; flex: 1; }
+  .wk-count { font-family: var(--font-data); font-size: 11px; color: var(--muted); }
+  .wk-body { padding: 0 16px 14px; }
+  .wk-summary { background: #F6FBF9; border: 1px solid rgba(71,215,172,.35); border-radius: var(--radius-md); padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
+  .wk-summary.pending { color: var(--muted); font-style: italic; }
+  .ai-tag { display: inline-block; background: var(--mint); color: var(--ink); font-size: 9.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-radius: 5px; padding: 1px 6px; margin-right: 8px; }
+  .wk-point { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line-soft); font-size: 12.5px; line-height: 1.45; }
+  .wk-day { font-family: var(--font-data); font-size: 11px; font-weight: 600; color: var(--ink-soft); padding-top: 1px; }
+  .empty-state { text-align: center; padding: 50px 20px; color: var(--ink-soft); font-size: 14px; }
+  .empty-state .big { font-size: 34px; margin-bottom: 8px; }
+  @media (max-width: 1000px) { .day-strip { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 800px) { .weekly-grid { grid-template-columns: 1fr; } }
+  .prod-card { display: flex; gap: 28px; align-items: center; background: var(--canvas); border: 1px solid var(--line-soft); border-left: 4px solid var(--mint); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 16px 26px; margin-bottom: 14px; }
+  .prod-tank { flex: 0 0 auto; width: 190px; }
+  .prod-tank svg { width: 100%; height: auto; display: block; }
+  .prod-info { flex: 1; min-width: 0; }
+  .prod-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+  .prod-pct { font-family: var(--font-display); font-weight: 700; font-size: 56px; line-height: 1.05; color: var(--ink); margin: 4px 0 2px; }
+  .prod-pct small { font-size: 22px; color: var(--mint-ink); margin-left: 2px; }
+  .prod-line { font-family: var(--font-data); font-size: 13px; color: var(--ink-soft); }
+  .prod-line b { color: var(--ink); }
+  .prod-msg { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--mint-ink); min-height: 18px; }
+  .prod-fields { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+  .prod-fields .prod-field { margin-top: 0; flex: 1 1 200px; }
+  .prod-field { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; max-width: 320px; }
+  .prod-field label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  .prod-input-wrap { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; padding: 0 12px; }
+  .prod-input-wrap:focus-within { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(71,215,172,.25); }
+  .prod-input-wrap input { border: none; outline: none; flex: 1; min-width: 0; padding: 10px 0; font-family: var(--font-data); font-size: 16px; font-weight: 600; color: var(--ink); background: transparent; }
+  .prod-input-wrap span { font-family: var(--font-data); font-size: 13px; color: var(--muted); }
+  .prod-updated { font-size: 11.5px; color: var(--muted); }
+  .wave-a { animation: waveMove 5s linear infinite; }
+  .wave-b { animation: waveMove 8s linear infinite reverse; }
+  @keyframes waveMove { to { transform: translateX(-60px); } }
+  .liquid { transition: transform 1s cubic-bezier(.4,.1,.2,1); }
+  @media (prefers-reduced-motion: reduce) { .wave-a, .wave-b { animation: none; } .liquid { transition: none; } }
+  @media (max-width: 600px) { .prod-card { flex-direction: column; text-align: center; } .prod-field { margin-left: auto; margin-right: auto; } }
+
+  .nl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; align-items: start; }
+  .nl-grid .span2 { grid-column: 1 / -1; }
+  .btn.sm { padding: 7px 14px; font-size: 12px; }
+  .cand { border: 1px solid var(--line-soft); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 10px; background: var(--paper); }
+  .cand-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+  .cand-top span { font-family: var(--font-data); font-size: 11px; color: var(--muted); }
+  .cand-why { font-size: 13px; line-height: 1.45; margin: 4px 0 6px; }
+  .cand ul { margin: 0 0 8px; padding-left: 18px; font-size: 12px; color: var(--ink-soft); line-height: 1.45; }
+  .topic { border-top: 1px solid var(--line-soft); padding: 10px 0; }
+  .topic-top { display: flex; align-items: flex-start; gap: 10px; }
+  .topic-top input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: #47D7AC; flex: 0 0 auto; }
+  .topic-label { flex: 1; font-size: 13.5px; cursor: pointer; }
+  .topic-blurb { font-size: 12.5px; color: var(--ink-soft); font-weight: 400; margin-top: 2px; line-height: 1.4; }
+  .topic-acts { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .topic .wk-summary { margin: 8px 0 0 26px; }
+  .item-label { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
+  .item-head { font-family: var(--font-display); font-weight: 700; font-size: 15px; margin: 2px 0 4px; }
+  .plain-input { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; font-family: var(--font-body); font-size: 13px; background: #fff; }
+  .plain-input:focus { outline: none; border-color: var(--mint); }
+  .topic-add { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+  .export-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+  .ntk-err { margin-top: 8px; font-size: 12px; color: #a32a2a; }
+  details.src { margin-top: 14px; font-size: 13px; }
+  details.src summary { cursor: pointer; font-weight: 600; color: var(--ink-soft); }
+  .src-list { margin-top: 8px; }
+  .src-list .wk-point { grid-template-columns: 110px 1fr 0 !important; }
+  .nl-grid .wk-summary .wk-link { display: block; }
+  @media (max-width: 800px) { .nl-grid { grid-template-columns: 1fr; } }
+
+  .kpi-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-left: auto; }
+  .kpi-seg-b { border: 0; background: #fff; font-family: var(--font-body); font-size: 11.5px; font-weight: 600; padding: 5px 13px; cursor: pointer; color: var(--ink); }
+  .kpi-seg-b.on { background: #000; color: #fff; }
+  .kpi-day-n { color: var(--muted); font-weight: 500; letter-spacing: 0; text-transform: none; margin-left: 8px; font-size: 11px; }
+  .kpi-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .kpi-chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; font-family: var(--font-body); font-size: 11.5px; font-weight: 600; padding: 5px 11px; cursor: pointer; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+  .kpi-chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .kpi-chip span { color: var(--muted); font-weight: 500; }
+  .kpi-chip.on { background: #000; border-color: #000; color: #fff; }
+  .kpi-chip.on span { color: #bbb; }
+  .kpi-day { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--purple); margin: 16px 0 6px; }
+  .kpi-ev { position: relative; border: 1px solid var(--line-soft); border-left: 4px solid var(--cat, #c9c6ba); border-radius: var(--radius-md); padding: 9px 78px 9px 12px; margin-bottom: 7px; background: #fff; }
+  .kpi-ev.off { opacity: .45; }
+  .kpi-ev.off .kpi-ev-text { text-decoration: line-through; }
+  .kpi-ev-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 3px; }
+  .kpi-cat { background: var(--cat); color: #000; font-size: 9.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-radius: 5px; padding: 1px 6px; }
+  .kpi-lab { color: var(--muted); font-size: 11px; }
+  .kpi-when { color: var(--ink-soft); font-size: 11px; margin-left: auto; }
+  .kpi-rag { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; border-radius: 5px; padding: 1px 6px; }
+  .kpi-rag.red { background: #fdeceb; color: #c4473b; } .kpi-rag.amber { background: #fff3e4; color: #b86a12; } .kpi-rag.green { background: #e8f8f2; color: #1E9C78; } .kpi-rag.ntk { background: #efecf6; color: #7566A0; }
+  .kpi-ev-text { font-size: 13px; line-height: 1.5; }
+  .kpi-x { position: absolute; top: 8px; right: 8px; width: auto !important; padding: 0 6px !important; font-size: 11px !important; opacity: .55; font-family: var(--font-body); font-weight: 600; }
+  .kpi-ev:hover .kpi-x { opacity: 1; }
+  .wk-point.kp { grid-template-columns: 74px 1fr auto !important; }
+  .kp-hot { background: #47D7AC !important; border-color: #47D7AC !important; }
+  .kp-acts { display: inline-flex; gap: 2px; opacity: .5; } .wk-point.kp:hover .kp-acts { opacity: 1; }
+  .kp-edit { padding: 8px 0; border-top: 1px solid var(--line-soft); display: grid; gap: 6px; }
+  .kp-date-in { max-width: 160px; }
+</style>
+<link rel="stylesheet" href="/theme.css?v=20261116a">
+<script>
+(function () {
+  const app = document.getElementById('app');
+  const frame = document.createElement('div'); frame.className = 'frame'; app.appendChild(frame);
+
+  // ---- top bar (same as the other tabs) ----
+  const topbar = document.createElement('div'); topbar.className = 'topbar';
+  const brand = document.createElement('div'); brand.className = 'brand';
+  brand.innerHTML = `<div class="brand__mark"><svg viewBox="0 0 161 161" class="brand__logo" xmlns="http://www.w3.org/2000/svg"><path fill="#47D7AC" d="M136.3,70.4l-9.4-9.4c-1.6-1.6-4.3-1.6-6,0-1.6,1.6-1.6,4.3,0,6l2.3,2.3c-9.6,13.2-25.2,21.7-42.7,21.7s-33.1-8.6-42.7-21.8l2.3-2.3c1.6-1.6,1.6-4.3,0-6-1.6-1.6-4.3-1.6-6,0l-9.4,9.4c-1.6,1.6-1.6,4.3,0,6,.8.8,1.9,1.2,3,1.2s2.2-.4,3-1.2l1.1-1.1c11.2,14.7,28.9,24.2,48.7,24.2s37.5-9.5,48.7-24.2l1.1,1.1c.8.8,1.9,1.2,3,1.2s2.2-.4,3-1.2c1.6-1.6,1.6-4.3,0-6"/><path fill="#47D7AC" d="M152.5,8.5v144H8.5V8.5h144M161,0H0v161h161V0h0Z"/></svg></div><div class="brand__text"><span class="brand__title">Plan Attainment</span><span class="brand__sub">Balter Brewing</span></div>`;
+  topbar.appendChild(brand);
+  const nav = document.createElement('div'); nav.className = 'topbar-nav'; topbar.appendChild(nav);
+  const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  [['Daily 9AM', '/', 'daily'], ['Weekly Ops', '/weekly.html?date=' + today, 'weekly'], ['Newsletter', '/newsletter.html', 'newsletter'], ['Monthly KPI', '/kpi.html', 'kpi'], ['Plan Attainment', '/attainment.html', 'att']].forEach(([t, h, key]) => {
+    const a = document.createElement('a'); a.href = h; a.className = 'btn ghost weekly-btn' + (key === 'att' ? ' current' : ''); a.textContent = t; nav.appendChild(a);
+  });
+  const lo = document.createElement('a'); lo.href = '/logout'; lo.className = 'btn ghost'; lo.style.cssText = 'padding:8px 14px;font-size:12px;text-decoration:none;'; lo.textContent = 'Log out';
+  nav.appendChild(lo);
+  frame.appendChild(topbar);
+
+  // ---- page toast ----
+  let toastTimer;
+  window.__attToast = function (msg, isError) {
+    let t = document.getElementById('toastMsg');
+    if (!t) { t = document.createElement('div'); t.id = 'toastMsg'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3600);
+  };
+
+  // ---- the attainment dashboard lives in a shadow root, so its styles and ids can't touch (or be touched by) the rest of the site ----
+  const host = document.createElement('section'); host.id = 'att-host'; frame.appendChild(host);
+  const root = host.attachShadow({ mode: 'open' });
+  const $ = id => root.getElementById(id);
+  root.innerHTML = `<style>:host{display:block;
+  --mint:      #47D7AC;
+  --mint-ink:  #1E9C78;
+  --apricot:   #FDAA63;
+  --purple:    #7566A0;
+  --sky:       #99D6EA;
+  --ink:       #000000;
+  --pure-ink:  #000000;
+  --pale:      #F1EB9C;
+  --gold:      #FFD637;
+  --white:     #ffffff;
+  --paper:     #FAFAF7;
+
+  --mint-10:   #eafcf5;
+  --apricot-10:#fff3e6;
+  --purple-10: #f1effa;
+  --sky-10:    #eaf8fc;
+  --gold-10:   #fffaea;
+  --red-10:    #fdeceb;
+  --red:       #e56659;
+  --red-ink:   #c4392d;
+
+  --line:      #E7E5DE;
+  --line-soft: #EFEDE6;
+  --ink-soft:  #6B685D;
+  --ink-faint: #A8A596;
+
+  --radius-sm: 9px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-card: 0 1px 2px rgba(0,0,0,.04), 0 6px 16px rgba(0,0,0,.05);
+  --shadow-pop:  0 12px 32px -8px rgba(0,0,0,.25);
+
+  --font: "Lexend", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+*{ box-sizing:border-box; }
+:host{ font-family:var(--font); font-size:14px; line-height:1.45; color:var(--ink); -webkit-font-smoothing:antialiased; }
+button, select{ font-family:inherit; }
+button:focus-visible, select:focus-visible, summary:focus-visible{ outline:2px solid var(--purple); outline-offset:2px; }
+.field{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+.field__label{ font-size:10.5px; font-weight:600; text-transform:uppercase; letter-spacing:.12em; color: var(--ink-soft); }
+
+/* data status pill (same component as the "Save status" pill) */
+.sync-status{
+  display:inline-flex; align-items:center; gap:7px; align-self:flex-start; max-width:100%;
+  background: var(--paper); border:1px solid var(--line); border-radius:999px; padding:6px 12px;
+  font-size:12px; font-weight:600; color: var(--ink);
+}
+.sync-status.is-wrap{ border-radius: var(--radius-md); align-items:flex-start; padding:8px 12px; line-height:1.4; }
+.sync-status.is-wrap .sync-dot{ margin-top:4px; }
+.sync-status.is-error{ background: var(--red-10); border-color: rgba(229,102,89,.45); color:#a8362a; }
+.sync-status.is-upload{ background: var(--purple-10); border-color: rgba(117,102,160,.35); color:#4a3f68; }
+.sync-dot{ width:8px; height:8px; border-radius:50%; background: #C9C6BB; flex-shrink:0; }
+.sync-dot.is-saved{ background: var(--mint); box-shadow:0 0 0 3px rgba(71,215,172,.25); }
+.sync-dot.is-saving{ background: var(--gold); box-shadow:0 0 0 3px rgba(255,214,55,.3); animation: pulse 1s ease-in-out infinite; }
+.sync-dot.is-error{ background: var(--red); box-shadow:0 0 0 3px rgba(229,102,89,.25); }
+.sync-dot.is-upload{ background: var(--purple); box-shadow:0 0 0 3px rgba(117,102,160,.22); }
+@keyframes pulse{ 50%{ opacity:.35; } }
+.sync-refresh{
+  border:none; background:transparent; color: var(--ink-soft); cursor:pointer;
+  width:20px; height:20px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+  margin-left:2px; flex-shrink:0; transition: background .12s ease, color .12s ease;
+}
+.sync-refresh:hover{ background: rgba(0,0,0,.06); color: var(--ink); }
+.sync-refresh:disabled{ cursor:default; }
+.sync-refresh.is-spinning svg{ animation: spin .6s linear infinite; }
+@keyframes spin{ to{ transform: rotate(360deg); } }
+
+/* =========================================================
+   BUTTONS
+   ========================================================= */
+.btn{
+  appearance:none; cursor:pointer;
+  display:inline-flex; align-items:center; gap:7px;
+  border:1px solid var(--line); background:#fff; color: var(--ink);
+  padding: 9px 14px; border-radius: 10px;
+  font-size: 13px; font-weight:600; line-height:1.1;
+  text-decoration:none; white-space: nowrap;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease, color .12s ease;
+}
+.btn:hover{ border-color: var(--purple); transform: translateY(-1px); }
+.btn:active{ transform: none; }
+.btn:disabled{ opacity:.5; cursor:default; transform:none; }
+.btn:disabled:hover{ border-color: var(--line); }
+.btn--primary{ background: var(--mint); border-color: var(--mint); color: var(--ink); }
+.btn--primary:hover{ background: var(--ink); border-color: var(--ink); color:#fff; }
+.btn--primary:disabled:hover{ background: var(--mint); border-color: var(--mint); color: var(--ink); }
+.btn--outline, .btn--ghost{ background: transparent; }
+.btn svg{ flex:0 0 auto; }
+.btn--logout{ color: var(--ink-soft); }
+.btn--logout:hover{ color: var(--red); border-color: var(--red); background: var(--red-10); }
+.card{
+  background: var(--white);
+  border:1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 26px 22px 24px;
+  position: relative;
+}
+.card::before{
+  content:""; position:absolute; left:-1px; right:-1px; top:-1px; height:4px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--card-accent, var(--mint));
+}
+.card[data-accent="orange"]{ --card-accent: var(--apricot); }
+.card[data-accent="purple"]{ --card-accent: var(--purple); }
+.card[data-accent="mint"]{ --card-accent: var(--mint); }
+.card[data-accent="sky"]{ --card-accent: var(--sky); }
+.card[data-accent="gold"]{ --card-accent: var(--gold); }
+.card[data-accent="pale"]{ --card-accent: var(--pale); }
+.card[data-accent="ink"]{ --card-accent: var(--pure-ink); }
+
+.card__head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+.card__head-left{ display:flex; align-items:center; gap:12px; min-width:0; flex:1 1 auto; }
+.card__head-left > div{ min-width:0; }
+.tab{
+  flex-shrink:0;
+  font-weight:600; font-size:13px; letter-spacing:.02em;
+  width:40px; height:40px; border-radius:12px;
+  display:grid; place-items:center;
+  color: var(--ink);
+}
+.tab svg{ width:20px; height:20px; }
+.tab[data-color="orange"]{ background: rgba(253,170,99,.25); color:#D9701C; }
+.tab[data-color="purple"]{ background: rgba(117,102,160,.15); color: var(--purple); }
+.tab[data-color="mint"]{ background: rgba(71,215,172,.2); color:#1E9C78; }
+.tab[data-color="sky"]{ background: rgba(153,214,234,.32); color:#3F9DBD; }
+.tab[data-color="gold"]{ background: rgba(255,214,55,.28); color:#9A7B00; }
+.tab[data-color="pale"]{ background: rgba(241,235,156,.65); color:#8A7E12; }
+.card__title{ font-size:17px; font-weight:700; }
+.card__sub{ font-size:11px; color: var(--ink-soft); margin-top:2px; letter-spacing:.1em; text-transform:uppercase; font-weight:500; }
+
+/* meta row */
+.meta-card{ padding: 26px 22px 20px; }
+.meta-grid{ display:flex; flex-wrap:wrap; gap:22px 28px; align-items:flex-end; }
+.meta-grid > *{ flex:0 1 340px; }
+.field--select select{
+  border:none; border-bottom:2px solid var(--line); background:transparent; border-radius:0;
+  padding:4px 22px 4px 2px; font-size:16px; font-weight:600; color: var(--ink); width:100%; cursor:pointer;
+  appearance:none; -webkit-appearance:none;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="%236B685D" d="M5.5 7.5 10 12l4.5-4.5"/></svg>');
+  background-repeat:no-repeat; background-position: right 0 center; background-size:18px;
+}
+.field--select select:focus{ outline:none; border-color: var(--mint); }
+
+/* date banner — black band, same as the source sheets */
+.date-banner{
+  background: var(--ink); color: var(--white);
+  border-radius: var(--radius-md);
+  padding: 14px 22px;
+  font-weight:700; font-size:20px; letter-spacing:-.005em;
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  position:relative; z-index:1;
+}
+.date-banner__sub{ font-weight:600; font-size:11px; color: var(--mint); text-transform:uppercase; letter-spacing:.16em; }
+.date-banner__scope{ font-weight:600; font-size:14px; color: var(--mint); text-align:right; }
+
+/* =========================================================
+   TAGS
+   ========================================================= */
+.tag{
+  display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px;
+  font-size:12px; font-weight:700; white-space:nowrap;
+}
+.tag--mint{ background: var(--mint-10); color: var(--mint-ink); }
+.tag--gold{ background: var(--gold-10); color:#8a6a00; }
+.tag--sky{ background: var(--sky-10); color:#1b6b85; }
+.tag--apricot{ background: var(--apricot-10); color:#a05a1c; }
+.tag--red{ background: var(--red-10); color:#a8362a; }
+.tag--purple{ background: var(--purple-10); color: var(--purple); }
+.tag--neutral{ background: var(--line-soft); color: var(--ink-soft); }
+.legend{ display:flex; gap:6px; flex-wrap:wrap; }
+.legend .tag{ font-size:11px; padding:4px 10px; }
+
+/* notice (awaiting actuals) */
+.notice{
+  display:none; align-items:center; gap:10px;
+  background: var(--gold-10); border:1px solid rgba(255,214,55,.7); color:#7a5f00;
+  font-size:13px; font-weight:600; padding:11px 16px; border-radius: var(--radius-md);
+}
+
+/* =========================================================
+   DAY SELECTOR
+   ========================================================= */
+.daytabs{ display:flex; gap:6px; flex-wrap:wrap; }
+.daytab{
+  appearance:none; cursor:pointer; background:#fff; color: var(--ink-soft);
+  border:1px solid var(--line); border-radius:10px; padding:7px 14px;
+  display:flex; flex-direction:column; align-items:center; line-height:1.25;
+  font-size:13px; font-weight:700;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease, color .12s ease;
+}
+.daytab small{ font-size:10px; font-weight:500; letter-spacing:.04em; color: var(--ink-faint); }
+.daytab:hover{ border-color: var(--purple); transform: translateY(-1px); color: var(--ink); }
+.daytab.is-active{ background: var(--mint); border-color: var(--mint); color: var(--ink); }
+.daytab.is-active small{ color: rgba(0,0,0,.6); }
+
+/* =========================================================
+   SNAPSHOT TILES (also exported to the 9AM email)
+   ========================================================= */
+.kpi-grid{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; }
+.kpi-card{
+  background:#fff; border:1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+  overflow:hidden;
+}
+.kpi-bar{ height:4px; }
+.kpi-inner{ padding:14px 16px 16px; }
+.kpi-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.kpi-group{ font-size:9.5px; font-weight:600; text-transform:uppercase; letter-spacing:.12em; color: var(--ink-faint); }
+.kpi-label{ font-size:15px; font-weight:700; margin-top:2px; white-space:nowrap; }
+.kpi-nums{ display:flex; gap:16px; margin-top:14px; }
+.kpi-num{ display:flex; flex-direction:column; }
+.kpi-num-val{ font-size:19px; font-weight:700; font-variant-numeric: tabular-nums; }
+.kpi-num-lbl{ font-size:9.5px; font-weight:600; color: var(--ink-faint); text-transform:uppercase; letter-spacing:.08em; }
+.kpi-num-pending{ color: var(--ink); }
+.kpi-num-met{ color: var(--mint-ink); }
+.kpi-num-below{ color: var(--red-ink); }
+.kpi-num-exceeded{ color: var(--purple); }
+
+.ring{
+  width:46px; height:46px; border-radius:50%; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center;
+  border:3px solid var(--line); background: var(--paper);
+}
+.ring-val{ font-size:11px; font-weight:700; font-variant-numeric: tabular-nums; }
+.ring-pending{ border-color: var(--line); background: var(--paper); }
+.ring-pending .ring-val{ color: var(--ink-faint); }
+.ring-met{ border-color: var(--mint); background: rgba(71,215,172,.14); }
+.ring-met .ring-val{ color: var(--mint-ink); }
+.ring-below{ border-color: var(--red); background: rgba(229,102,89,.12); }
+.ring-below .ring-val{ color: var(--red-ink); }
+.ring-exceeded{ border-color: var(--purple); background: rgba(117,102,160,.14); }
+.ring-exceeded .ring-val{ color: var(--purple); }
+
+/* =========================================================
+   DAILY CHARTS + SKU TABLES (panes inside a card)
+   ========================================================= */
+.pane-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+.pane{ min-width:0; }
+.pane__head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.pane__title{ display:flex; align-items:center; gap:8px; font-size:10.5px; font-weight:600; text-transform:uppercase; letter-spacing:.12em; color: var(--ink-soft); }
+.pane__dot{ width:9px; height:9px; border-radius:50%; flex:0 0 auto; }
+.pane__count{ font-weight:700; font-size:12px; border-radius:999px; padding:3px 10px; font-variant-numeric: tabular-nums; background: var(--line-soft); color: var(--ink-soft); }
+.pane__count.is-met{ background: var(--mint-10); color: var(--mint-ink); }
+.pane__count.is-below{ background: var(--red-10); color:#a8362a; }
+.pane__count.is-exceeded{ background: var(--purple-10); color: var(--purple); }
+
+.chart{
+  border:1px solid var(--line-soft); border-radius: var(--radius-md); background: var(--paper);
+  padding:10px 8px 8px;
+}
+.chart-bars{ display:flex; gap:4px; align-items:flex-end; }
+.chart-col{
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer;
+  border-radius:8px; padding:6px 2px 6px; transition: background .12s ease; min-width:0;
+}
+.chart-col:hover{ background: var(--white); }
+.chart-col.is-active{ background: var(--white); box-shadow: inset 0 0 0 1.5px var(--mint); }
+.chart-track{
+  position:relative; width:100%; max-width:26px; height:72px; background: var(--white);
+  border-radius:6px; overflow:hidden; display:flex; align-items:flex-end; border:1px solid var(--line);
+}
+.chart-plan{ position:absolute; bottom:0; left:0; width:100%; background:#DEDBCF; }
+.chart-actual{ position:relative; width:100%; z-index:1; }
+.chart-actual-pending{ background:transparent; }
+.chart-actual-met{ background: var(--mint); }
+.chart-actual-below{ background: var(--red); }
+.chart-actual-exceeded{ background: var(--purple); }
+.chart-pct{ font-size:10px; font-weight:700; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.chart-day{ font-size:10.5px; font-weight:600; color: var(--ink-faint); text-transform:uppercase; letter-spacing:.06em; }
+.chart-legend{ display:flex; gap:14px; padding:6px 6px 0; border-top:1px solid var(--line-soft); margin-top:6px; }
+.chart-legend span{ display:flex; align-items:center; gap:5px; font-size:10.5px; font-weight:500; color: var(--ink-soft); }
+.leg-swatch{ width:9px; height:9px; border-radius:3px; display:inline-block; }
+.leg-plan{ background:#DEDBCF; }
+.leg-actual{ background: var(--mint); }
+
+.table-scroll{ overflow-x:auto; border-radius: var(--radius-md); border:1px solid var(--line); }
+.dtable{ width:100%; border-collapse: collapse; }
+.dtable th{
+  text-align:left; font-size:10.5px; font-weight:600; text-transform:uppercase; letter-spacing:.12em;
+  color: var(--ink-soft); padding:10px 10px; border-bottom:1px solid var(--line-soft);
+  background: var(--paper);
+}
+.dtable td{ padding:8px 10px; border-bottom:1px solid var(--line-soft); vertical-align:middle; font-size:13.5px; }
+.dtable tr:last-child td{ border-bottom:none; }
+.dtable tbody tr:hover td{ background: var(--paper); }
+.dtable .num{ text-align:right; font-variant-numeric: tabular-nums; }
+.dtable td.num{ font-weight:600; }
+.dtable .sku-name{ font-weight:700; }
+.num-met{ color: var(--mint-ink); font-weight:700; }
+.num-below{ color: var(--red-ink); font-weight:700; }
+.num-exceeded{ color: var(--purple); font-weight:700; }
+.sku-empty{ font-size:13px; color: var(--ink-faint); padding:14px 4px; border:1px dashed var(--line); border-radius: var(--radius-md); text-align:center; }
+
+/* =========================================================
+   UPLOAD FALLBACK + EMPTY STATE
+   ========================================================= */
+details.card{ padding:0 22px; }
+details.card[open]{ padding-bottom:22px; }
+details.card summary{
+  display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; padding:18px 0 14px;
+  font-size:13px; font-weight:600; color: var(--ink-soft);
+}
+details.card summary::-webkit-details-marker{ display:none; }
+details.card summary::before{ content:"+"; font-weight:700; color: var(--purple); width:12px; }
+details.card[open] summary::before{ content:"–"; }
+details.card summary .tag{ margin-left:auto; }
+#dropzone{
+  border:1.5px dashed #CFCCBF; border-radius: var(--radius-md); padding:22px 16px; text-align:center;
+  cursor:pointer; transition: background .12s ease, border-color .12s ease; background: var(--paper);
+}
+#dropzone:hover, #dropzone.drag{ border-color: var(--purple); background: rgba(117,102,160,.06); }
+#dropzone svg{ width:26px; height:26px; color: var(--purple); margin-bottom:6px; }
+#dropzone .dz-title{ font-weight:700; font-size:13.5px; }
+#dropzone .dz-sub{ font-size:12px; color: var(--ink-soft); margin-top:2px; }
+#uploadStatus{ font-size:12px; font-weight:600; color: var(--ink-soft); margin-top:10px; min-height:16px; }
+.privacy-note{ font-size:11.5px; color: var(--ink-soft); margin-top:6px; }
+
+.empty{ text-align:center; padding:48px 20px 40px; color: var(--ink-soft); }
+.empty svg{ width:44px; height:44px; color: var(--sky); margin:0 auto 12px; display:block; }
+.empty h2{ font-size:17px; color: var(--ink); margin:0 0 6px; }
+.empty p{ font-size:13.5px; max-width:460px; margin:0 auto; }
+
+@media (max-width: 960px){
+  .kpi-grid{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 860px){
+  .pane-grid{ grid-template-columns: 1fr; }
+}
+@media (max-width: 720px){
+  .meta-grid > *{ flex:1 1 100%; }
+  .card{ padding:24px 16px 18px; }
+  details.card{ padding:0 16px; }
+  .date-banner{ font-size:16px; padding:12px 16px; }
+  .date-banner__scope{ text-align:left; }
+}
+@media (max-width: 480px){
+  .kpi-grid{ grid-template-columns: 1fr; }
+}
+.att-main{ display:flex; flex-direction:column; gap:18px; }
+.att-snapcopy{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+</style><div class="att-main">  <!-- Week + data status -->
+  <section class="card meta-card" data-accent="ink">
+    <div class="meta-grid">
+      <label class="field field--select">
+        <span class="field__label">Week</span>
+        <select id="weekSelect" aria-label="Select week"><option>Loading…</option></select>
+      </label>
+      <div class="field">
+        <span class="field__label">Data status</span>
+        <div class="sync-status" id="syncStatus">
+          <span class="sync-dot is-saving" id="syncDot"></span>
+          <span id="syncText">Loading the latest Google Sheet…</span>
+          <button type="button" class="sync-refresh" id="refreshBtn" title="Reload the latest data from the Google Sheet" aria-label="Refresh data">
+            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M10 4a6 6 0 0 1 5.2 3H13a1 1 0 1 0 0 2h4.5a1 1 0 0 0 1-1V3.5a1 1 0 1 0-2 0v1.6A8 8 0 1 0 18 10a1 1 0 1 0-2 0 6 6 0 1 1-6-6Z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loaded dashboard -->
+  <div id="dashboard" style="display:none; flex-direction:column; gap:18px;">
+
+    <div class="date-banner">
+      <div>
+        <div class="date-banner__sub">Production plan attainment</div>
+        <div id="bannerTitle"></div>
+      </div>
+      <div class="date-banner__scope" id="bannerScope"></div>
+    </div>
+
+    <div class="notice" id="statusBanner"></div>
+
+    <div class="daytabs" id="dayTabs" role="tablist" aria-label="Select day"></div>
+
+    <!-- SNAPSHOT (these four tiles are what "Copy snapshot for email" exports) -->
+    <section class="card" data-accent="mint" aria-label="Weekly Production Plan Attainment Snapshot">
+      <div class="card__head">
+        <div class="card__head-left">
+          <div class="tab" data-color="mint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </div>
+          <div>
+            <div class="card__title">Weekly Production Plan Attainment Snapshot</div>
+            <div class="card__sub" id="snapshotScope"></div>
+          </div>
+        </div>
+        <div class="att-snapcopy">
+        <button class="btn btn--primary" id="copyTilesBtn" type="button" disabled title="Copy the four snapshot tiles for the 9AM handover email">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M4 12l6 6L20 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Copy snapshot for email
+        </button>
+        <div class="legend" aria-label="Colour key">
+          <span class="tag tag--red">Below target</span>
+          <span class="tag tag--mint">Target met</span>
+          <span class="tag tag--purple">Target exceeded</span>
+        </div>
+        </div>
+      </div>
+      <div class="kpi-grid" id="kpiCards"></div>
+    </section>
+
+    <!-- DAILY ATTAINMENT -->
+    <section class="card" data-accent="purple" aria-label="Daily attainment">
+      <div class="card__head">
+        <div class="card__head-left">
+          <div class="tab" data-color="purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+          </div>
+          <div>
+            <div class="card__title">Daily attainment</div>
+            <div class="card__sub">Planned vs actual, Monday to Sunday · click a day to focus it</div>
+          </div>
+        </div>
+      </div>
+      <div class="pane-grid" id="dailyCharts"></div>
+    </section>
+
+    <!-- SKU BREAKDOWN -->
+    <section class="card" data-accent="orange" aria-label="SKU breakdown">
+      <div class="card__head">
+        <div class="card__head-left">
+          <div class="tab" data-color="orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          </div>
+          <div>
+            <div class="card__title">SKU breakdown</div>
+            <div class="card__sub" id="skuScope"></div>
+          </div>
+        </div>
+      </div>
+      <div class="pane-grid" id="skuTables"></div>
+    </section>
+  </div>
+
+  <!-- Nothing loaded yet -->
+  <section class="card" data-accent="sky" id="emptyState">
+    <div class="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+      <h2>Loading the latest production data…</h2>
+      <p>The dashboard reads the Weekly Production Plan Attainment Google Sheet automatically. If it can't be reached, the message under “Data status” explains why and you can upload the workbook instead.</p>
+    </div>
+  </section>
+
+  <!-- Upload fallback -->
+  <details class="card" data-accent="pale" id="uploadCard">
+    <summary>
+      <span>Can't load the sheet? Upload the workbook instead</span>
+      <span class="tag tag--neutral">.xlsx</span>
+    </summary>
+    <div id="dropzone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg>
+      <div class="dz-title">Drop the workbook here, or click to choose a file</div>
+      <div class="dz-sub">Reads every “Plan for WC ######” / “Attainment of WC ######” tab pair automatically</div>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none;">
+    <div id="uploadStatus"></div>
+    <div class="privacy-note">An uploaded file is read entirely in your browser and isn't stored anywhere. Press the refresh icon to go back to the live Google Sheet.</div>
+  </details></div>`;
+
+  function loadSheetJs() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/vendor/xlsx.mini.min.js'; s.onload = res; s.onerror = () => rej(new Error('Could not load the spreadsheet reader')); document.head.appendChild(s); });
+  }
+  loadSheetJs().then(start).catch(e => { $('syncText').textContent = e.message; });
+
+  function start() {
+/* =========================================================================
+   Balter Brewing — Production Plan Attainment dashboard
+   Parses the "Live Brewery Board" workbook (Plan for WC ###### / Attainment
+   of WC ######) entirely client-side and renders daily + weekly attainment.
+   ========================================================================= */
+
+const DAY_START_COLS = [1, 4, 7, 10, 13, 16, 19]; // 0-indexed cols B,E,H,K,N,Q,T
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAY_FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const CATEGORIES = [
+  { key: "dme", label: "DME Brew", group: "Brewing", unit: "brews", color: "#47D7AC" },
+  { key: "krones", label: "Krones Brew", group: "Brewing", unit: "brews", color: "#99D6EA" },
+  { key: "cartons", label: "Cartons", group: "Packaging", unit: "cases", color: "#FDAA63" },
+  { key: "kegs", label: "Kegs", group: "Packaging", unit: "kegs", color: "#7566A0" },
+];
+
+const BREW_RE = /^([A-Za-z]{2,})X(\d{1,2})$/;
+const SKU_PREFIX_RE = /^([A-Za-z]+)/;
+
+let workbookWeeks = []; // [{ id, label, dateLabel, mondayDate, plan, actual, hasActual }]
+let currentWeekIndex = -1;
+let currentTab = "week"; // "week" | 0..6 (day index)
+
+// ---------------------------------------------------------------------------
+// Sheet helpers
+// ---------------------------------------------------------------------------
+
+function cellStr(v) {
+  return typeof v === "string" ? v.trim() : "";
+}
+
+function findLabelRow(aoa, matcher, fromRow) {
+  for (let r = fromRow; r < aoa.length; r++) {
+    const v = cellStr(aoa[r] && aoa[r][0]);
+    if (v && matcher(v)) return r;
+  }
+  return -1;
+}
+
+function findNextLabelRow(aoa, fromRow) {
+  for (let r = fromRow + 1; r < aoa.length; r++) {
+    const v = cellStr(aoa[r] && aoa[r][0]);
+    if (v) return r;
+  }
+  return aoa.length;
+}
+
+function emptyDayTotals() {
+  // per category -> per day index (0-6) -> { total, skus: {sku: qty} }
+  const out = {};
+  for (const c of CATEGORIES) {
+    out[c.key] = [];
+    for (let d = 0; d < 7; d++) out[c.key].push({ total: 0, skus: {} });
+  }
+  return out;
+}
+
+function addQty(bucket, day, sku, qty) {
+  if (!qty) return;
+  bucket[day].total += qty;
+  bucket[day].skus[sku] = (bucket[day].skus[sku] || 0) + qty;
+}
+
+function extractBrews(aoa, range, bucket) {
+  const [start, end] = range;
+  if (start < 0) return;
+  for (let r = start; r < Math.min(end, aoa.length); r++) {
+    const row = aoa[r];
+    if (!row) continue;
+    for (let d = 0; d < 7; d++) {
+      const base = DAY_START_COLS[d];
+      for (let off = 0; off < 3; off++) {
+        const raw = cellStr(row[base + off]);
+        if (!raw) continue;
+        const m = raw.match(BREW_RE);
+        if (m) addQty(bucket, d, m[1].toUpperCase(), parseInt(m[2], 10));
+      }
+    }
+  }
+}
+
+function extractPackaging(aoa, range, bucket) {
+  const [start, end] = range;
+  if (start < 0) return;
+  for (let r = start; r < Math.min(end, aoa.length); r++) {
+    const row = aoa[r];
+    if (!row) continue;
+    for (let d = 0; d < 7; d++) {
+      const base = DAY_START_COLS[d];
+      const qty = row[base + 2];
+      if (typeof qty === "number" && qty > 0) {
+        const nameRaw = cellStr(row[base]);
+        const skuMatch = nameRaw.match(SKU_PREFIX_RE);
+        const sku = skuMatch ? skuMatch[1].toUpperCase() : "OTHER";
+        addQty(bucket, d, sku, qty);
+      }
+    }
+  }
+}
+
+function parseSheet(ws) {
+  const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+
+  const dateRow = findLabelRow(aoa, (v) => v.toLowerCase() === "date", 0);
+  const dates = [];
+  if (dateRow >= 0) {
+    for (const col of DAY_START_COLS) {
+      const v = aoa[dateRow][col];
+      dates.push(v instanceof Date ? v : null);
+    }
+  }
+
+  const dmeRow = findLabelRow(aoa, (v) => /^dme brew$/i.test(v), 0);
+  const kronesRow = findLabelRow(aoa, (v) => /^krones brew$/i.test(v), dmeRow >= 0 ? dmeRow + 1 : 0);
+  const cartonsRow = findLabelRow(aoa, (v) => /^cartons$/i.test(v), kronesRow >= 0 ? kronesRow + 1 : 0);
+  const kegsRow = findLabelRow(aoa, (v) => /^kegs$/i.test(v), cartonsRow >= 0 ? cartonsRow + 1 : 0);
+  const afterKegsRow = kegsRow >= 0 ? findNextLabelRow(aoa, kegsRow) : -1;
+
+  const bucket = emptyDayTotals();
+  extractBrews(aoa, [dmeRow, kronesRow >= 0 ? kronesRow : dmeRow + 1], bucket.dme);
+  extractBrews(aoa, [kronesRow, cartonsRow >= 0 ? cartonsRow : kronesRow + 1], bucket.krones);
+  extractPackaging(aoa, [cartonsRow, kegsRow >= 0 ? kegsRow : cartonsRow + 1], bucket.cartons);
+  extractPackaging(aoa, [kegsRow, afterKegsRow >= 0 ? afterKegsRow : kegsRow + 1], bucket.kegs);
+
+  return { dates, ...bucket };
+}
+
+function fmtDate(d) {
+  if (!d) return "";
+  return d.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+}
+
+function parseWorkbook(workbook) {
+  const sheetNames = workbook.SheetNames;
+  const weeks = new Map(); // wc token -> { planSheet, actualSheet }
+
+  for (const name of sheetNames) {
+    const planMatch = name.match(/plan for wc\s*(\S+)/i);
+    const actualMatch = name.match(/attainment of wc\s*(\S+)/i);
+    if (planMatch) {
+      const key = planMatch[1];
+      if (!weeks.has(key)) weeks.set(key, {});
+      weeks.get(key).planSheet = name;
+    } else if (actualMatch) {
+      const key = actualMatch[1];
+      if (!weeks.has(key)) weeks.set(key, {});
+      weeks.get(key).actualSheet = name;
+    }
+  }
+
+  const result = [];
+  for (const [wc, sheets] of weeks.entries()) {
+    if (!sheets.planSheet) continue; // need at least a plan
+    const plan = parseSheet(workbook.Sheets[sheets.planSheet]);
+    const actual = sheets.actualSheet ? parseSheet(workbook.Sheets[sheets.actualSheet]) : null;
+    const monday = plan.dates[0] || null;
+    const sunday = plan.dates[6] || null;
+    result.push({
+      id: wc,
+      label: `WC ${wc}`,
+      dateLabel: monday && sunday ? `${fmtDate(monday)} – ${fmtDate(sunday)}` : "",
+      mondayDate: monday,
+      plan,
+      actual,
+      hasActual: !!sheets.actualSheet,
+    });
+  }
+
+  result.sort((a, b) => {
+    const ta = a.mondayDate ? a.mondayDate.getTime() : 0;
+    const tb = b.mondayDate ? b.mondayDate.getTime() : 0;
+    return tb - ta;
+  });
+
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+// Aggregation for the currently selected tab
+// ---------------------------------------------------------------------------
+
+function sumRange(dayArray, dayIndices) {
+  const out = { total: 0, skus: {} };
+  for (const d of dayIndices) {
+    const b = dayArray[d];
+    if (!b) continue;
+    out.total += b.total;
+    for (const sku in b.skus) out.skus[sku] = (out.skus[sku] || 0) + b.skus[sku];
+  }
+  return out;
+}
+
+function activeDayIndices() {
+  return currentTab === "week" ? [0, 1, 2, 3, 4, 5, 6] : [currentTab];
+}
+
+function pct(actual, planned) {
+  if (!planned && !actual) return null;
+  if (!planned) return null;
+  return (actual / planned) * 100;
+}
+
+// Three-way comparison against target, independent of rounding:
+//   below target -> red, target exactly met -> green (XPA), exceeded -> purple (IPA)
+function attainmentState(planned, actual, hasActual) {
+  if (!hasActual) return "pending";
+  if (planned === 0 && actual === 0) return "met";
+  if (actual < planned) return "below";
+  if (actual > planned) return "exceeded";
+  return "met";
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+
+function el(tag, attrs = {}, children = []) {
+  const e = document.createElement(tag);
+  for (const k in attrs) {
+    if (k === "class") e.className = attrs[k];
+    else if (k === "text") e.textContent = attrs[k];
+    else if (k === "html") e.innerHTML = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  for (const c of [].concat(children)) if (c) e.appendChild(c);
+  return e;
+}
+
+function fmtNum(n) {
+  return Math.round(n).toLocaleString("en-AU");
+}
+
+function pctText(p) {
+  return p === null ? "—" : `${Math.round(p)}%`;
+}
+
+// "Wednesday 12 Aug" for a day, "Week total" for the whole week
+function scopeText() {
+  const week = workbookWeeks[currentWeekIndex];
+  if (currentTab === "week") return "Week total";
+  const d = week && week.plan.dates[currentTab];
+  return `${DAY_FULL[currentTab]}${d ? " " + fmtDate(d) : ""}`;
+}
+
+const STATE_TAG = { pending: "tag--neutral", below: "tag--red", met: "tag--mint", exceeded: "tag--purple" };
+
+function renderWeekSelector() {
+  const sel = $("weekSelect");
+  sel.innerHTML = "";
+  workbookWeeks.forEach((w, i) => {
+    const opt = el("option", { value: i, text: `${w.label}${w.dateLabel ? " · " + w.dateLabel : ""}${w.hasActual ? "" : "  (plan only)"}` });
+    sel.appendChild(opt);
+  });
+  sel.value = currentWeekIndex;
+}
+
+function renderBanner() {
+  const week = workbookWeeks[currentWeekIndex];
+  $("bannerTitle").textContent = `${week.label}${week.dateLabel ? " · " + week.dateLabel : ""}`;
+  $("bannerScope").textContent = scopeText();
+  $("snapshotScope").textContent = scopeText();
+  $("skuScope").textContent = scopeText();
+}
+
+function renderDayTabs() {
+  const wrap = $("dayTabs");
+  wrap.innerHTML = "";
+  const week = workbookWeeks[currentWeekIndex];
+
+  const weekBtn = el("button", { class: "daytab" + (currentTab === "week" ? " is-active" : ""), type: "button", role: "tab" });
+  weekBtn.innerHTML = `Week<small>Mon–Sun</small>`;
+  weekBtn.addEventListener("click", () => { currentTab = "week"; renderDashboard(); });
+  wrap.appendChild(weekBtn);
+
+  DAY_NAMES.forEach((name, i) => {
+    const dateStr = week && week.plan.dates[i] ? fmtDate(week.plan.dates[i]) : "";
+    const btn = el("button", { class: "daytab" + (currentTab === i ? " is-active" : ""), type: "button", role: "tab" });
+    btn.innerHTML = `${name}${dateStr ? `<small>${dateStr}</small>` : ""}`;
+    btn.addEventListener("click", () => { currentTab = i; renderDashboard(); });
+    wrap.appendChild(btn);
+  });
+}
+
+function ring(p, state) {
+  return el("div", { class: `ring ring-${state}` }, [
+    el("span", { class: "ring-val", text: pctText(p) }),
+  ]);
+}
+
+function renderKpiCards() {
+  const wrap = $("kpiCards");
+  wrap.innerHTML = "";
+  const week = workbookWeeks[currentWeekIndex];
+  const days = activeDayIndices();
+
+  for (const cat of CATEGORIES) {
+    const planSum = sumRange(week.plan[cat.key], days);
+    const actualSum = week.actual ? sumRange(week.actual[cat.key], days) : { total: 0, skus: {} };
+    const p = week.hasActual ? pct(actualSum.total, planSum.total) : null;
+    const state = attainmentState(planSum.total, actualSum.total, week.hasActual);
+
+    wrap.appendChild(el("div", { class: "kpi-card" }, [
+      el("div", { class: "kpi-bar", style: `background:${cat.color}` }),
+      el("div", { class: "kpi-inner" }, [
+        el("div", { class: "kpi-top" }, [
+          el("div", {}, [
+            el("div", { class: "kpi-group", text: cat.group }),
+            el("div", { class: "kpi-label", text: cat.label }),
+          ]),
+          ring(p, state),
+        ]),
+        el("div", { class: "kpi-nums" }, [
+          el("div", { class: "kpi-num" }, [
+            el("span", { class: "kpi-num-val", text: fmtNum(planSum.total) }),
+            el("span", { class: "kpi-num-lbl", text: `planned ${cat.unit}` }),
+          ]),
+          el("div", { class: "kpi-num" }, [
+            el("span", { class: `kpi-num-val kpi-num-${state}`, text: week.hasActual ? fmtNum(actualSum.total) : "—" }),
+            el("span", { class: "kpi-num-lbl", text: `actual ${cat.unit}` }),
+          ]),
+        ]),
+      ]),
+    ]));
+  }
+}
+
+function paneHead(cat, pillText, pillClass) {
+  return el("div", { class: "pane__head" }, [
+    el("div", { class: "pane__title" }, [
+      el("span", { class: "pane__dot", style: `background:${cat.color}` }),
+      document.createTextNode(cat.label),
+    ]),
+    el("span", { class: "pane__count" + (pillClass ? " " + pillClass : ""), text: pillText }),
+  ]);
+}
+
+function renderDailyChart() {
+  const wrap = $("dailyCharts");
+  wrap.innerHTML = "";
+  const week = workbookWeeks[currentWeekIndex];
+  const allDays = [0, 1, 2, 3, 4, 5, 6];
+
+  for (const cat of CATEGORIES) {
+    const weekPlan = sumRange(week.plan[cat.key], allDays).total;
+    const weekActual = week.actual ? sumRange(week.actual[cat.key], allDays).total : 0;
+    const weekState = attainmentState(weekPlan, weekActual, week.hasActual);
+    const weekPct = week.hasActual ? pct(weekActual, weekPlan) : null;
+
+    const pane = el("div", { class: "pane" });
+    pane.appendChild(paneHead(cat, `Week ${pctText(weekPct)}`, week.hasActual ? `is-${weekState}` : ""));
+
+    const bars = el("div", { class: "chart-bars" });
+    for (let d = 0; d < 7; d++) {
+      const planned = week.plan[cat.key][d].total;
+      const actual = week.actual ? week.actual[cat.key][d].total : 0;
+      const p = week.hasActual ? pct(actual, planned) : null;
+      const state = attainmentState(planned, actual, week.hasActual);
+      const maxVal = Math.max(planned, actual, 1);
+
+      const col = el("div", { class: "chart-col" + (currentTab === d ? " is-active" : ""), title: `${DAY_FULL[d]}: planned ${fmtNum(planned)}, actual ${week.hasActual ? fmtNum(actual) : "—"}` });
+      col.addEventListener("click", () => { currentTab = d; renderDashboard(); });
+      col.appendChild(el("div", { class: "chart-track" }, [
+        el("div", { class: "chart-plan", style: `height:${(planned / maxVal) * 100}%` }),
+        week.hasActual ? el("div", { class: `chart-actual chart-actual-${state}`, style: `height:${(actual / maxVal) * 100}%` }) : null,
+      ]));
+      col.appendChild(el("div", { class: "chart-pct", text: pctText(p) }));
+      col.appendChild(el("div", { class: "chart-day", text: DAY_NAMES[d] }));
+      bars.appendChild(col);
+    }
+    const chart = el("div", { class: "chart" }, [bars]);
+    chart.appendChild(el("div", { class: "chart-legend" }, [
+      el("span", {}, [el("i", { class: "leg-swatch leg-plan" }), document.createTextNode("Planned")]),
+      el("span", {}, [el("i", { class: "leg-swatch leg-actual" }), document.createTextNode("Actual")]),
+    ]));
+    pane.appendChild(chart);
+    wrap.appendChild(pane);
+  }
+}
+
+function renderSkuTables() {
+  const wrap = $("skuTables");
+  wrap.innerHTML = "";
+  const week = workbookWeeks[currentWeekIndex];
+  const days = activeDayIndices();
+
+  for (const cat of CATEGORIES) {
+    const planSum = sumRange(week.plan[cat.key], days);
+    const actualSum = week.actual ? sumRange(week.actual[cat.key], days) : { total: 0, skus: {} };
+    const skuSet = new Set([...Object.keys(planSum.skus), ...Object.keys(actualSum.skus)]);
+
+    const rows = [...skuSet].map((sku) => {
+      const planned = planSum.skus[sku] || 0;
+      const actual = actualSum.skus[sku] || 0;
+      const p = week.hasActual ? pct(actual, planned) : null;
+      const state = attainmentState(planned, actual, week.hasActual);
+      return { sku, planned, actual, p, state };
+    }).sort((a, b) => b.planned - a.planned);
+
+    const pane = el("div", { class: "pane" });
+    pane.appendChild(paneHead(cat, `${rows.length} SKU${rows.length === 1 ? "" : "s"}`, ""));
+
+    if (rows.length === 0) {
+      pane.appendChild(el("div", { class: "sku-empty", text: "No entries for this selection." }));
+      wrap.appendChild(pane);
+      continue;
+    }
+
+    const table = el("table", { class: "dtable" });
+    table.appendChild(el("thead", {}, [
+      el("tr", {}, [
+        el("th", { text: "SKU" }),
+        el("th", { class: "num", text: "Planned" }),
+        el("th", { class: "num", text: "Actual" }),
+        el("th", { class: "num", text: "Attainment" }),
+      ]),
+    ]));
+    const tbody = el("tbody");
+    for (const row of rows) {
+      tbody.appendChild(el("tr", {}, [
+        el("td", { class: "sku-name", text: row.sku }),
+        el("td", { class: "num", text: fmtNum(row.planned) }),
+        el("td", { class: `num${week.hasActual ? " num-" + row.state : ""}`, text: week.hasActual ? fmtNum(row.actual) : "—" }),
+        el("td", { class: "num" }, [el("span", { class: `tag ${STATE_TAG[row.state]}`, text: pctText(row.p) })]),
+      ]));
+    }
+    table.appendChild(tbody);
+    pane.appendChild(el("div", { class: "table-scroll" }, [table]));
+    wrap.appendChild(pane);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Export the four snapshot tiles (for pasting into the 9AM handover email)
+// ---------------------------------------------------------------------------
+
+function scopeLabel() {
+  const week = workbookWeeks[currentWeekIndex];
+  const dayPart = currentTab === "week" ? "Week total" : DAY_FULL[currentTab];
+  return `${week.label}${week.dateLabel ? " · " + week.dateLabel : ""} — ${dayPart}`;
+}
+
+function buildTilesData() {
+  const week = workbookWeeks[currentWeekIndex];
+  const days = activeDayIndices();
+  return CATEGORIES.map((cat) => {
+    const planSum = sumRange(week.plan[cat.key], days);
+    const actualSum = week.actual ? sumRange(week.actual[cat.key], days) : { total: 0, skus: {} };
+    const p = week.hasActual ? pct(actualSum.total, planSum.total) : null;
+    const state = attainmentState(planSum.total, actualSum.total, week.hasActual);
+    return { ...cat, planned: planSum.total, actual: actualSum.total, p, state, hasActual: week.hasActual };
+  });
+}
+
+// Hard-coded hex values on purpose: the pasted HTML leaves this page, so it
+// can't rely on CSS variables or the site's stylesheet.
+function ringStyleFor(state) {
+  switch (state) {
+    case "met": return { border: "#47D7AC", bg: "#EAFCF5", val: "#1E9C78" };
+    case "below": return { border: "#E56659", bg: "#FDECEB", val: "#C4392D" };
+    case "exceeded": return { border: "#7566A0", bg: "#F1EFFA", val: "#7566A0" };
+    default: return { border: "#E7E5DE", bg: "#FAFAF7", val: "#A8A596" };
+  }
+}
+
+function numColorFor(state) {
+  switch (state) {
+    case "met": return "#1E9C78";
+    case "below": return "#C4392D";
+    case "exceeded": return "#7566A0";
+    default: return "#000000";
+  }
+}
+
+const EMAIL_FONT = "'Lexend','Segoe UI',Arial,Helvetica,sans-serif";
+
+// Table-based layout on purpose: flexbox/grid inline styles get stripped by
+// most rich-text paste-cleanup routines (including custom email-generator
+// editors), but actual <table>/<td> structure and vertical-align/text-align
+// survive almost everywhere. This is the same reason real HTML emails are
+// built with tables instead of flex.
+function buildTilesHtml(tiles) {
+  const cardCells = tiles.map((t, i) => {
+    const ring = ringStyleFor(t.state);
+    const numColor = numColorFor(t.state);
+    const pText = pctText(t.p);
+    const pctFontSize = pText.length >= 4 ? 9 : 10.5;
+    const actualText = t.hasActual ? fmtNum(t.actual) : "—";
+    const padRight = i < tiles.length - 1 ? "padding-right:12px;" : "";
+    const label = `font-family:${EMAIL_FONT};font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:#A8A596;`;
+
+    return `<td valign="top" style="${padRight}width:210px;">
+      <div style="background:#ffffff;border:1px solid #E7E5DE;border-radius:14px;overflow:hidden;">
+        <div style="height:4px;line-height:4px;font-size:0;background:${t.color};">&nbsp;</div>
+        <div style="padding:14px 16px 16px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">
+            <tr>
+              <td valign="top" style="font-family:${EMAIL_FONT};">
+                <div style="${label}">${t.group}</div>
+                <div style="font-family:${EMAIL_FONT};font-size:15px;font-weight:700;margin-top:2px;color:#000000;white-space:nowrap;">${t.label}</div>
+              </td>
+              <td valign="top" align="right" width="52">
+                <div style="width:44px;height:44px;border-radius:50%;border:3px solid ${ring.border};background:${ring.bg};text-align:center;line-height:44px;font-family:${EMAIL_FONT};font-size:${pctFontSize}px;font-weight:700;color:${ring.val};white-space:nowrap;">${pText}</div>
+              </td>
+            </tr>
+          </table>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin-top:14px;">
+            <tr>
+              <td valign="top" style="padding-right:16px;">
+                <div style="font-family:${EMAIL_FONT};font-size:19px;font-weight:700;color:#000000;white-space:nowrap;">${fmtNum(t.planned)}</div>
+                <div style="${label}white-space:nowrap;">planned ${t.unit}</div>
+              </td>
+              <td valign="top">
+                <div style="font-family:${EMAIL_FONT};font-size:19px;font-weight:700;color:${numColor};white-space:nowrap;">${actualText}</div>
+                <div style="${label}white-space:nowrap;">actual ${t.unit}</div>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </td>`;
+  }).join("");
+
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:${EMAIL_FONT};">
+    <tr><td colspan="${tiles.length}" style="font-family:${EMAIL_FONT};font-size:15px;font-weight:700;color:#000000;padding:0 0 2px;">Weekly Production Plan Attainment Snapshot</td></tr>
+    <tr><td colspan="${tiles.length}" style="font-family:${EMAIL_FONT};font-size:11.5px;color:#6B685D;padding:0 0 12px;">${scopeLabel()}</td></tr>
+    <tr>${cardCells}</tr>
+  </table>`;
+}
+
+function buildTilesText(tiles) {
+  const header = `Weekly Production Plan Attainment Snapshot (${scopeLabel()})`;
+  const lines = tiles.map((t) => {
+    const actualText = t.hasActual ? fmtNum(t.actual) : "—";
+    return `${t.label}: Planned ${fmtNum(t.planned)} ${t.unit} | Actual ${actualText} ${t.unit} | ${pctText(t.p)}`;
+  });
+  return [header, ...lines].join("\n");
+}
+
+function showToast(msg, isError) { window.__attToast(msg, isError); }
+
+async function copyTilesForEmail() {
+  if (currentWeekIndex < 0 || !workbookWeeks[currentWeekIndex]) return;
+  const tiles = buildTilesData();
+  const html = buildTilesHtml(tiles);
+  const text = buildTilesText(tiles);
+
+  try {
+    if (window.ClipboardItem) {
+      const item = new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" }),
+      });
+      await navigator.clipboard.write([item]);
+    } else {
+      await navigator.clipboard.writeText(text);
+    }
+    showToast("Snapshot copied — paste it into the handover email");
+  } catch (err) {
+    console.error(err);
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Copied as plain text — paste it into the handover email");
+    } catch (err2) {
+      showToast("Couldn't copy automatically — please try again", true);
+    }
+  }
+}
+
+function renderStatusBanner() {
+  const banner = $("statusBanner");
+  const week = workbookWeeks[currentWeekIndex];
+  if (!week.hasActual) {
+    banner.style.display = "flex";
+    banner.textContent = `Awaiting actuals for ${week.label} — showing plan only. Press the refresh icon once the "Attainment of ${week.label}" tab has been filled in.`;
+  } else {
+    banner.style.display = "none";
+  }
+}
+
+function renderDashboard() {
+  if (currentWeekIndex < 0) return;
+  renderBanner();
+  renderDayTabs();
+  renderStatusBanner();
+  renderKpiCards();
+  renderDailyChart();
+  renderSkuTables();
+  $("dashboard").style.display = "flex";
+  $("emptyState").style.display = "none";
+  $("copyTilesBtn").disabled = false;
+}
+
+// ---------------------------------------------------------------------------
+// Loading data: live Google Sheet (primary), manual upload (fallback)
+// ---------------------------------------------------------------------------
+
+const AUTO_REFRESH_MS = 5 * 60 * 1000;
+let dataSource = "none"; // "sheet" | "upload" | "none"
+let lastLoadedAt = null;
+let loadingSheet = false;
+
+function fmtClock(d) {
+  return d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
+}
+
+function setLiveBar(state, text) {
+  // state: ok | loading | error | upload
+  const pill = $("syncStatus");
+  const dot = $("syncDot");
+  pill.className = "sync-status" + (state === "error" ? " is-error" : "") + (state === "upload" ? " is-upload" : "") + (text.length > 56 ? " is-wrap" : "");
+  dot.className = "sync-dot " + ({ ok: "is-saved", loading: "is-saving", error: "is-error", upload: "is-upload" }[state] || "");
+  $("syncText").textContent = text;
+}
+
+// Parses a workbook and renders it. Keeps the same week and day selected
+// across a refresh when that week is still in the data.
+function applyWorkbook(workbook) {
+  const weeks = parseWorkbook(workbook);
+  if (weeks.length === 0) return false;
+  const prev = workbookWeeks[currentWeekIndex];
+  const prevId = prev ? prev.id : null;
+  const prevTab = currentTab;
+  workbookWeeks = weeks;
+  const keep = prevId ? weeks.findIndex((w) => w.id === prevId) : -1;
+  if (keep >= 0) {
+    currentWeekIndex = keep;
+    currentTab = prevTab;
+  } else {
+    currentWeekIndex = 0;
+    currentTab = "week";
+  }
+  renderWeekSelector();
+  renderDashboard();
+  return true;
+}
+
+async function loadFromSheet(force) {
+  if (loadingSheet) return;
+  loadingSheet = true;
+  const btn = $("refreshBtn");
+  btn.disabled = true;
+  btn.classList.add("is-spinning");
+  if (dataSource !== "sheet") setLiveBar("loading", "Loading the latest Google Sheet…");
+
+  try {
+    const resp = await fetch("/api/sheet" + (force ? "?refresh=1" : ""), {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (resp.status === 401) {
+      window.location.href = "/login"; // session expired
+      return;
+    }
+    if (!resp.ok) {
+      let msg = "Couldn't load the Google Sheet.";
+      try {
+        const j = await resp.json();
+        msg += " " + (j.hint || j.error || "");
+      } catch (e) { /* not JSON */ }
+      throw new Error(msg.trim());
+    }
+    const buf = await resp.arrayBuffer();
+    const workbook = XLSX.read(new Uint8Array(buf), { type: "array", cellDates: true });
+    if (!applyWorkbook(workbook)) {
+      throw new Error('The sheet loaded, but no tabs named "Plan for WC ######" were found.');
+    }
+    dataSource = "sheet";
+    lastLoadedAt = new Date(resp.headers.get("X-Fetched-At") || Date.now());
+    setLiveBar("ok", `Live from Google Sheet · updated ${fmtClock(lastLoadedAt)}`);
+  } catch (err) {
+    console.error(err);
+    if (dataSource === "sheet") {
+      setLiveBar("error", `${err.message} Showing the data last loaded${lastLoadedAt ? " at " + fmtClock(lastLoadedAt) : ""}.`);
+    } else {
+      setLiveBar("error", `${err.message} You can upload the workbook instead.`);
+      $("uploadCard").open = true;
+    }
+  } finally {
+    loadingSheet = false;
+    btn.disabled = false;
+    btn.classList.remove("is-spinning");
+  }
+}
+
+function initAutoRefresh() {
+  $("refreshBtn").addEventListener("click", () => loadFromSheet(true));
+
+  // Re-pull every few minutes while the tab is open and in view.
+  setInterval(() => {
+    if (document.visibilityState === "visible" && dataSource === "sheet") loadFromSheet(false);
+  }, AUTO_REFRESH_MS);
+
+  // And when someone comes back to a tab that has been sitting in the background.
+  document.addEventListener("visibilitychange", () => {
+    if (
+      document.visibilityState === "visible" &&
+      dataSource === "sheet" &&
+      lastLoadedAt &&
+      Date.now() - lastLoadedAt.getTime() > AUTO_REFRESH_MS
+    ) {
+      loadFromSheet(false);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Manual upload (fallback if the sheet can't be reached)
+// ---------------------------------------------------------------------------
+
+function handleFile(file) {
+  const statusEl = $("uploadStatus");
+  statusEl.textContent = "Reading workbook…";
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: "array", cellDates: true });
+      if (!applyWorkbook(workbook)) {
+        statusEl.textContent = "No \"Plan for WC ######\" tabs found in that file.";
+        return;
+      }
+      dataSource = "upload"; // pauses auto-refresh until Refresh is clicked
+      lastLoadedAt = new Date();
+      statusEl.textContent = `Loaded ${workbookWeeks.length} week${workbookWeeks.length === 1 ? "" : "s"} from ${file.name}.`;
+      setLiveBar("upload", `Showing uploaded file: ${file.name}. Press the refresh icon to go back to the live sheet.`);
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = "Couldn't read that file — is it the Weekly Production Plan Attainment workbook (.xlsx)?";
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function initUpload() {
+  const input = $("fileInput");
+  const dropzone = $("dropzone");
+
+  input.addEventListener("change", () => {
+    if (input.files && input.files[0]) handleFile(input.files[0]);
+  });
+
+  ["dragenter", "dragover"].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.add("drag");
+    })
+  );
+  ["dragleave", "drop"].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("drag");
+    })
+  );
+  dropzone.addEventListener("drop", (e) => {
+    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+  dropzone.addEventListener("click", () => input.click());
+}
+
+function initWeekSelector() {
+  $("weekSelect").addEventListener("change", (e) => {
+    currentWeekIndex = parseInt(e.target.value, 10);
+    currentTab = "week";
+    renderDashboard();
+  });
+}
+
+function initCopyTiles() {
+  $("copyTilesBtn").addEventListener("click", copyTilesForEmail);
+}
+
+initUpload();
+initWeekSelector();
+initCopyTiles();
+initAutoRefresh();
+loadFromSheet(false);
+
+  }
+})();
+</script>
+</body>
+</html>

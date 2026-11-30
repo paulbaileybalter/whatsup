@@ -70,3 +70,19 @@ An entry now needs context to appear: a problem keyword (or, for a red/amber row
 Vague comments with no detail ("few to get through", "lots on", "business as usual") are ignored (`VAGUE`).
 The AI summary (70–120 words) must name each actual incident (date, area, equipment/tank/batch, duration or volume as stated) and may not use generic category statements; see `SPECIFIC` in `src/worker.js`.
 QC - MONTHLY KPI tile now shows only Micro % and PhysChem % (edit `KPI_SECTIONS` in each page to change).
+
+## Plan Attainment tab (`public/attainment.html`, merged 30 Nov 2026)
+Merged in from the standalone *Production Plan Attainment* site; the "Plan Attainment" button sits in the top bar of every page. Same login and cookie as the rest of the site.
+- **Data:** `GET /api/sheet` (Worker, behind the login) downloads the Weekly Production Plan Attainment workbook from Google as .xlsx and the page parses it in the browser. `SHEET_ID` is a plain variable in `wrangler.jsonc` (`vars`). If the sheet is shared "Anyone with the link" (Viewer) nothing else is needed. If it is ever made private, add an optional Worker **Secret** `GOOGLE_SERVICE_ACCOUNT_JSON` (service account shared on the sheet as Viewer). The Worker keeps a 60 s cache; the page re-reads every 5 minutes while visible and when you return to the tab; the refresh icon forces a re-read; an .xlsx upload fallback opens automatically if the sheet can't be reached.
+- **Isolation:** the dashboard lives in a shadow root, so its styles and element ids can't clash with the other pages.
+- **Parsing rules (unchanged):** tab pairs `Plan for WC ######` / `Attainment of WC ######`; day dates in row 2 (cols B,E,H,K,N,Q,T); labels `DME Brew`, `KRONES Brew`, `Cartons`, `Kegs` in column A; brews written `SKUX#`; carton/keg quantity = 3rd column of the day block; carton and keg totals are summed from the SKU rows (the board's weekly total cells are ignored). Colours: below = red, met = mint, exceeded = purple.
+- **Email:** "Copy snapshot for email" (in the snapshot card) copies the four tiles as rich HTML + plain text, unchanged from the standalone site.
+- **Security fix:** `wrangler.jsonc` now sets `assets.run_worker_first: true` so the login check runs for static files too (before, Cloudflare could serve page files without invoking the Worker). Only the Lexend font and the favicon are public (login page).
+
+## Insert attainment snapshot (Daily page email)
+
+The toolbar at the bottom of the Daily 9AM page has an **Insert attainment snapshot** toggle (remembered per browser) plus a week picker (default: latest week with attainment data). When on, **Copy email** fetches `/api/sheet`, builds the four Plan Attainment tiles (week total) and places them at the top of the email, HTML and plain text. If the sheet can't be read the email is still copied, without tiles, and a toast says so. The tile code lives in `public/attainment-core.js` (a copy of the logic in `attainment.html`; if the sheet layout changes, update both). The "Copy snapshot for email" button on the Attainment page is unchanged.
+
+### Weekly Ops email switches
+
+The Weekly Ops top bar has two switches, remembered per browser: **Plan attainment** (off by default) adds the Plan Attainment tiles to the weekly email, using the attainment week that contains the week-ending date (else the latest week with data); **Annual target** (on by default) includes or leaves out the annual production target gauge. Both apply to the HTML and plain-text email.
