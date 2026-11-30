@@ -344,5 +344,13 @@ function priorWeek(weeks, date){
   const target = new Date(date.getFullYear(), date.getMonth(), date.getDate() - back).getTime();
   return weeks.find(x => x.mondayDate && Math.abs(x.mondayDate.getTime() - target) < 36 * 3600000) || null;
 }
-window.BalterAttainment = { fetchWeeks, defaultWeek, weekLabel, snapshot, priorWeek };
+// Snapshot of the week prior to `date` (or latest week with data), ready to show on a page or put in an email
+async function loadSnapshot(date, force){
+  const weeks = await fetchWeeks(force);
+  const w = priorWeek(weeks, date) || defaultWeek(weeks);
+  if (!w) throw new Error('No attainment weeks found');
+  const s = snapshot(w, true); s.week = w; s.label = weekLabel(w);
+  return s;
+}
+window.BalterAttainment = { fetchWeeks, defaultWeek, weekLabel, snapshot, priorWeek, loadSnapshot };
 })();

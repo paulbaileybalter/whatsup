@@ -17,7 +17,7 @@
 <div class="bubbles" id="bubbles" aria-hidden="true"></div>
 <div id="app"></div>
 <script src="/bubbles.js?v=20261116a"></script>
-<script src="/attainment-core.js?v=20261130b"></script>
+<script src="/attainment-core.js?v=20261130c"></script>
 <style>
   #app, #app * { box-sizing: border-box; }
   #app {
@@ -747,6 +747,23 @@
   const emailOpts = { att: false, target: true, snap: null };
   try { emailOpts.att = localStorage.getItem('wk_email_att') === '1'; emailOpts.target = localStorage.getItem('wk_email_target') !== '0'; } catch (e) {}
   function saveEmailOpts() { try { localStorage.setItem('wk_email_att', emailOpts.att ? '1' : '0'); localStorage.setItem('wk_email_target', emailOpts.target ? '1' : '0'); } catch (e) {} }
+  const pageSnap = { key: '', snap: null, err: '', loading: false };
+  function buildAttainmentBlock() {
+    const key = toYmd(endDate);
+    if (pageSnap.key !== key) { pageSnap.key = key; pageSnap.snap = null; pageSnap.err = ''; pageSnap.loading = false; }
+    if (!pageSnap.snap && !pageSnap.err && !pageSnap.loading) {
+      pageSnap.loading = true;
+      window.BalterAttainment.loadSnapshot(endDate, false)
+        .then(s => { if (pageSnap.key === key) pageSnap.snap = s; })
+        .catch(e => { if (pageSnap.key === key) pageSnap.err = e.message || 'sheet unavailable'; })
+        .finally(() => { pageSnap.loading = false; if (pageSnap.key === key && emailOpts.att) render(); });
+    }
+    const card = el('div', 'ai-status');
+    card.style.cssText = 'background:#fff;border:1px solid #E7E5DE;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:block;';
+    card.innerHTML = pageSnap.snap ? pageSnap.snap.html
+      : `<div style="font-size:13px;color:#6B685D;">${pageSnap.err ? 'Plan attainment unavailable — ' + escHtml(pageSnap.err) : 'Loading plan attainment…'}</div>`;
+    return card;
+  }
   function buildEmailHtml(gaugePng) {
     const covered = weekData.days.length ? weekData.days[0].label + ' - ' + weekData.days[weekData.days.length - 1].label : '';
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E7E5DE;border-radius:14px;max-width:900px;width:100%;border-collapse:separate;">
@@ -1210,7 +1227,7 @@ function parseLbb(XLSX, data) {
       b.type = 'button'; b.className = 'btn ghost'; b.style.cssText = 'padding:8px 12px;font-size:12px;'; b.title = title;
       const paint = () => { b.textContent = emailOpts[key] ? '✓ ' + onTxt : '＋ ' + offTxt; };
       paint();
-      b.addEventListener('click', () => { emailOpts[key] = !emailOpts[key]; saveEmailOpts(); paint(); });
+      b.addEventListener('click', () => { emailOpts[key] = !emailOpts[key]; saveEmailOpts(); paint(); render(); });
       return b;
     };
     const attToggle = mkToggle('att', 'Plan attainment in email', 'Plan attainment', 'Include the Plan Attainment tiles in the weekly email');
@@ -1241,10 +1258,13 @@ function parseLbb(XLSX, data) {
     frame.appendChild(strip);
 
     // Annual production target (read-only) + Live Brewery Board projections
-    const prodRow = el('div', 'wk-prod-row');
-    prodRow.appendChild(buildProductionCardRO());
-    prodRow.appendChild(buildProjectionCard());
-    frame.appendChild(prodRow);
+    if (emailOpts.att) frame.appendChild(buildAttainmentBlock());
+    if (emailOpts.target) {
+      const prodRow = el('div', 'wk-prod-row');
+      prodRow.appendChild(buildProductionCardRO());
+      prodRow.appendChild(buildProjectionCard());
+      frame.appendChild(prodRow);
+    }
 
     // AI status line
     const status = el('div', 'ai-status');

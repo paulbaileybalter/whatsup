@@ -17,7 +17,7 @@
 <div class="bubbles" id="bubbles" aria-hidden="true"></div>
 <div id="app"></div>
 <script src="/bubbles.js?v=20261116a"></script>
-<script src="/attainment-core.js?v=20261130b"></script>
+<script src="/attainment-core.js?v=20261130c"></script>
 <style>
   #app, #app * { box-sizing: border-box; }
   #app {
@@ -685,7 +685,7 @@
       b.type = 'button'; b.className = 'btn ghost'; b.style.cssText = 'padding:8px 12px;font-size:12px;'; b.title = title;
       const paint = () => { b.textContent = isOn() ? '✓ ' + onTxt : '＋ ' + offTxt; };
       paint();
-      b.addEventListener('click', () => { flip(); paint(); });
+      b.addEventListener('click', () => { flip(); paint(); render(); });
       return b;
     };
     rightGroup.appendChild(mkToggle(attOn, toggleAtt, 'Plan attainment in email', 'Plan attainment', isMondayView() ? "Included automatically on Mondays (last week's result)" : 'Include the Plan Attainment tiles in the email'));
@@ -757,8 +757,10 @@
     }
 
     // Annual production target — updated daily here, shown in the email too
+    // Plan attainment tiles: shown here whenever they're switched on for the email
+    if (attOn()) frame.appendChild(buildAttainmentBlock());
     const prodRow = el('div', 'prod-row');
-    prodRow.appendChild(buildProductionCard());
+    if (attSnap.target) prodRow.appendChild(buildProductionCard());
     prodRow.appendChild(buildWeatherCard());
     frame.appendChild(prodRow);
 
@@ -868,6 +870,24 @@
     else { attSnap.on = !attSnap.on; try { localStorage.setItem('att_snap_on', attSnap.on ? '1' : '0'); } catch (e) {} }
   }
   function toggleTarget() { attSnap.target = !attSnap.target; try { localStorage.setItem('daily_email_target', attSnap.target ? '1' : '0'); } catch (e) {} }
+
+  const pageSnap = { key: '', snap: null, err: '', loading: false };
+  function buildAttainmentBlock() {
+    const key = dateKey(activeDate);
+    if (pageSnap.key !== key) { pageSnap.key = key; pageSnap.snap = null; pageSnap.err = ''; pageSnap.loading = false; }
+    if (!pageSnap.snap && !pageSnap.err && !pageSnap.loading) {
+      pageSnap.loading = true;
+      window.BalterAttainment.loadSnapshot(activeDate, false)
+        .then(s => { if (pageSnap.key === key) pageSnap.snap = s; })
+        .catch(e => { if (pageSnap.key === key) pageSnap.err = e.message || 'sheet unavailable'; })
+        .finally(() => { pageSnap.loading = false; if (pageSnap.key === key && attOn()) render(); });
+    }
+    const card = el('div', 'ntk-card');
+    card.style.marginBottom = '14px';
+    card.innerHTML = pageSnap.snap ? pageSnap.snap.html
+      : `<div style="font-size:13px;color:#6B685D;">${pageSnap.err ? 'Plan attainment unavailable — ' + escHtml(pageSnap.err) : 'Loading plan attainment…'}</div>`;
+    return card;
+  }
 
   function appendToolbar(frame, includeSyncButton) {
     const toolbar = el('div', 'toolbar');

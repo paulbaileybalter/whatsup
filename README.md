@@ -86,3 +86,7 @@ The Daily 9AM top bar has **Plan attainment** and **Annual target** switches (sa
 ### Weekly Ops email switches
 
 The Weekly Ops top bar has two switches, remembered per browser: **Plan attainment** (off by default) adds the Plan Attainment tiles to the weekly email, using the attainment week that contains the week-ending date (else the latest week with data); **Annual target** (on by default) includes or leaves out the annual production target gauge. Turning Annual target off also removes the End-of-year projection tile. Both apply to the HTML and plain-text email.
+
+### The switches also change the page
+
+On both Daily 9AM and Weekly Ops, **Plan attainment** shows or hides the attainment tiles (week prior) on the page itself, and **Annual target** shows or hides the production gauge (and, on Weekly Ops, the End-of-year projection card). What you see on the page is what goes in the email. Note: the packaged-litres entry box lives in the Daily gauge card, so switch Annual target back on to update it.
