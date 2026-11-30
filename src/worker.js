@@ -593,7 +593,13 @@ export default {
     if (url.pathname === '/api/kpi') return handleKpi(request, env);
     if (url.pathname === '/api/sheet') return handleSheet(request, env);
 
-    // Serve the static site
-    return env.ASSETS.fetch(request);
+    // Serve the static site. HTML/JS must revalidate so a redeploy is picked up straight away.
+    const res = await env.ASSETS.fetch(request);
+    if (/\.(html|js)$/.test(url.pathname) || url.pathname === '/' || !url.pathname.includes('.')) {
+      const h = new Headers(res.headers);
+      h.set('Cache-Control', 'no-cache');
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+    }
+    return res;
   },
 };
