@@ -82,8 +82,8 @@ body #app :is(.card,.wins-card,.ntk-card,.prod-card,.wx-card,.wk-card,.proj-card
   border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding-top:4px; background:#fff;
 }
 body #app :is(.card,.wins-card,.ntk-card,.prod-card,.wx-card,.wk-card,.proj-card)::before{
-  content:""; position:absolute; left:-1px; right:-1px; top:-1px; height:4px; z-index:2;
-  border-radius:var(--radius-lg) var(--radius-lg) 0 0; background:var(--bar);
+  content:""; position:absolute; inset:-1px; z-index:2; pointer-events:none;
+  border-radius:inherit; background:linear-gradient(var(--bar),var(--bar)) top left / 100% 4px no-repeat;
 }
 body #app .wins-card{ --bar:var(--pale); }
 body #app .ntk-card{ --bar:var(--slate); }
