@@ -839,7 +839,10 @@ function parseLbb(XLSX, data) {
   Object.values(weeks).forEach(w => Object.assign(all, w.days));
   const keys = Object.keys(all).sort();
   if (!keys.length) return null;
-  const lastYear = keys[keys.length - 1].slice(0, 4);
+ // Use this calendar year's days when the board has them; a board that runs into next January
+// (e.g. a 'WC 4th January' tab) must not discard the whole current year.
+const thisYear = String(new Date().getFullYear());
+const lastYear = keys.some(k => k.slice(0, 4) === thisYear) ? thisYear : keys[keys.length - 1].slice(0, 4);
   const days = {};
   keys.forEach(k => { if (k.slice(0, 4) === lastYear) days[k] = all[k]; });
   const dk = Object.keys(days).sort();
