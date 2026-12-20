@@ -344,13 +344,20 @@ function priorWeek(weeks, date){
   const target = new Date(date.getFullYear(), date.getMonth(), date.getDate() - back).getTime();
   return weeks.find(x => x.mondayDate && Math.abs(x.mondayDate.getTime() - target) < 36 * 3600000) || null;
 }
+// Fallback when the exact prior week has no tab: the newest week with data that starts BEFORE the week containing `date`
+// (never the current or a future week, which would show this week's snapshot)
+function latestBefore(weeks, date){
+  const mon = new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7)).getTime() - 12 * 3600000;
+  const earlier = weeks.filter(x => x.mondayDate && x.mondayDate.getTime() < mon);
+  return earlier.find(x => x.hasActual) || earlier[0] || null;
+}
 // Snapshot of the week prior to `date` (or latest week with data), ready to show on a page or put in an email
 async function loadSnapshot(date, force){
   const weeks = await fetchWeeks(force);
-  const w = priorWeek(weeks, date) || defaultWeek(weeks);
-  if (!w) throw new Error('No attainment weeks found');
+  const w = priorWeek(weeks, date) || latestBefore(weeks, date);
+  if (!w) throw new Error('No attainment week found before this one');
   const s = snapshot(w, true); s.week = w; s.label = weekLabel(w);
   return s;
 }
-window.BalterAttainment = { fetchWeeks, defaultWeek, weekLabel, snapshot, priorWeek, loadSnapshot };
+window.BalterAttainment = { fetchWeeks, defaultWeek, weekLabel, snapshot, priorWeek, latestBefore, loadSnapshot };
 })();
